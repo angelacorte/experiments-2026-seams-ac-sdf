@@ -34,7 +34,7 @@ seeds:
 
 network-model:
   type: AdaptiveRange
-  parameters: [*communicationRange, 5, 100, 12, 6]
+  parameters: [*communicationRange, 1, 100, 12, 6]
 
 environment:
   type: Continuous2DEnvironment

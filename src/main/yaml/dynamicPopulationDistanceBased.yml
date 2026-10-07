@@ -15,10 +15,10 @@ variables:
     formula: 30
   shape: &shape # Same list in every scenario: names from src/main/resources/shapes.yml
     type: ArbitraryVariable
-    parameters: [ circle, [ star, hexagon, ring, crescent, circle ] ]
+    parameters: [ crescent, [ star, hexagon, ring, crescent, circle ] ]
   maxSeed: &maxSeed
     type: SystemEnvVariable
-    parameters: [ "MAX_SEED", 5 ] # default 5 if not specified
+    parameters: [ "MAX_SEED", 6 ] # default 5 if not specified
   seed: &seed
     min: 0
     max: *maxSeed
@@ -31,7 +31,7 @@ seeds:
 
 network-model:
   type: AdaptiveRange
-  parameters: [*communicationRange, 5, 100, 12, 6]
+  parameters: [*communicationRange, 1, 100, 12, 6]
 
 environment:
   type: Continuous2DEnvironment
