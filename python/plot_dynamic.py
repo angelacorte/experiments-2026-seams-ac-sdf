@@ -174,15 +174,31 @@ def plot_grid(data, metric, shapes, palette, events, formats) -> None:
 
 def plot_paper_stack(data, metrics_list, shapes, palette, events, formats, stem: str) -> None:
     """Compact multi-row x 5-column strip for figure* in the paper, sharing X-axis and a single bottom legend."""
+    import numpy as np
+
+    eps = 0.02
+
+    def comp_log_forward(y):
+        y = np.asarray(y, dtype=float)
+        return -np.log10(np.clip(1.0 + eps - y, 1e-6, None))
+
+    def comp_log_inverse(z):
+        z = np.asarray(z, dtype=float)
+        return 1.0 + eps - np.power(10.0, -z)
+
     columns = len(shapes)
     rows = len(metrics_list)
-    fig_height = 0.90 * rows + 0.34
+    fig_height = 0.92 * rows + 0.34
     fig, axes = plt.subplots(rows, columns, figsize=(TEXT_WIDTH, fig_height), sharex=True, sharey="row", squeeze=False)
     for row_idx, metric in enumerate(metrics_list):
         for col_idx, shape in enumerate(shapes):
             ax = axes[row_idx, col_idx]
             draw_metric(ax, data[data[config.FACET_VARIABLE] == shape], metric, palette, events, annotate=False)
-            if metric == "motion":
+            if metric in ("jain", "inside"):
+                ax.set_yscale("function", functions=(comp_log_forward, comp_log_inverse))
+                ax.set_ylim(0.0, 1.005)
+                ax.set_yticks([0.0, 0.5, 0.8, 0.9, 1.0])
+            elif metric == "motion":
                 ax.set_ylim(0.0, 0.34)
                 ax.set_yticks([0.0, 0.1, 0.2, 0.3])
             if row_idx == 0:

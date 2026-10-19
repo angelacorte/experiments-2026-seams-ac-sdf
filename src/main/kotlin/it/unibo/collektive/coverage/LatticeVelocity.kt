@@ -19,6 +19,34 @@ import kotlin.math.max
 private const val OUTSIDE_PUSH = 0.5
 
 /**
+ * Strategy that establishes *how* devices coordinate to form and cover a target [SDF] in the shared reference frame.
+ */
+fun interface FormationControl {
+    /**
+     * Computes the desired control velocity in the shared reference frame for a device at [position] with neighbors at
+     * [offsets] (`neighbor - self`) with respect to [shape].
+     */
+    fun Aggregate<Int>.control(shape: SDF, position: Position, offsets: List<Vector2D>): SpeedControl2D
+
+    /** Invokes [control] in the current [aggregate] context. */
+    context(aggregate: Aggregate<Int>)
+    operator fun invoke(shape: SDF, position: Position, offsets: List<Vector2D>): SpeedControl2D =
+        aggregate.control(shape, position, offsets)
+
+    /** Built-in [FormationControl] strategies. */
+    companion object {
+        /**
+         * Combines the inward pull of the [SDF] outside the shape with Voronoi/Lloyd-based spacing clipped to its
+         * interior (see [latticeVelocity]).
+         */
+        context(device: CollektiveDevice<*>)
+        fun lattice(): FormationControl = FormationControl { shape, position, offsets ->
+            latticeVelocity(shape, position, offsets)
+        }
+    }
+}
+
+/**
  * The lattice velocity for a device at [position] whose neighbors are at [offsets] (`neighbor - self`), both in the
  * frame of [shape]: however the device got them (GPS, a leader, trilateration), it then forms the same lattice.
  * The parameters are the [LatticeParameters] of the device, built by the simulation file (see `positionBased.yml`).

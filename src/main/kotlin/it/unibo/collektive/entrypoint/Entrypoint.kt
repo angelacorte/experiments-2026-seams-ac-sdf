@@ -7,7 +7,7 @@ import it.unibo.collektive.alchemist.device.applyVelocity
 import it.unibo.collektive.alchemist.device.sensors.LocationSensor
 import it.unibo.collektive.alchemist.device.sensors.RelativePositionSensor
 import it.unibo.collektive.alchemist.device.sensors.impl.ShapeProperty
-import it.unibo.collektive.coverage.latticeVelocity
+import it.unibo.collektive.coverage.FormationControl
 import it.unibo.collektive.library.ShapeTranslation
 import it.unibo.collektive.localization.Positioning
 
@@ -17,19 +17,20 @@ import it.unibo.collektive.localization.Positioning
  * Separates the concerns of adaptive formation:
  * 1. [positioning] establishes *where* each device is, yielding its local view of the reference frame;
  * 2. [translateShape] defines *what* shape to form by placing the target SDF into that reference frame;
- * 3. [latticeVelocity] defines *how* devices coordinate to cover the shape;
+ * 3. [control] defines *how* devices coordinate to form and cover the shape;
  * 4. [actuate] maps the resulting control velocity into the body frame of the device and applies it.
  */
 context(device: CollektiveDevice<*>)
 fun Aggregate<Int>.swarmFormation(
     positioning: Positioning,
     translateShape: ShapeTranslation,
+    control: FormationControl = FormationControl.lattice(),
     actuate: Actuation = Actuation.aligned,
 ) {
     val frame = positioning()
     val shape = translateShape(frame)
-    val control = frame.position?.let { latticeVelocity(shape, it, frame.offsets) }
-    applyVelocity(actuate(frame, control))
+    val velocity = frame.position?.let { control(shape, it, frame.offsets) }
+    applyVelocity(actuate(frame, velocity))
 }
 
 /**
