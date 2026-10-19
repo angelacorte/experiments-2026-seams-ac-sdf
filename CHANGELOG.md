@@ -1,3 +1,18 @@
+## [1.7.0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.6.0...1.7.0) (2026-10-19)
+
+### Features
+
+* add an abstraction for control law ([118aabb](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/118aabb91f5f9466455aba235d80bc1a81b4a2b8))
+
+### Dependency updates
+
+* **deps:** update node.js to 24.22 ([0705f18](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/0705f1883381b33a9bf1e534e4c4b04586f693e7))
+* **deps:** update plugin kotlin-qa to v1.10.2 ([1a3e6f1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/1a3e6f1d474bd85d3536607b70b18583bfaafbe1))
+
+### General maintenance
+
+* **release:** update gradle.properties .env versions to 1.6.0 [skip ci] ([c8929a7](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/c8929a7e3c5754596140babc2df467d785c0f0bd))
+
 ## [1.6.0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.5.0...1.6.0) (2026-10-16)
 
 ### Features
