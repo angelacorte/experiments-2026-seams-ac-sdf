@@ -1,3 +1,17 @@
+## [1.7.1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.7.0...1.7.1) (2026-10-20)
+
+### Dependency updates
+
+* **core-deps:** update dependency it.unibo.collektive.collektive-plugin to v28.3.5 ([c6de997](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/c6de997cd5d2ca1d7dce74177f110828f80c2682))
+* **deps:** update gradle to v9.8.2 ([897febf](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/897febfa7bee4134ec63399f5340939f13497454))
+* **deps:** update plugin com.gradle.develocity to v4.6.1 ([afcb36d](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/afcb36dbca39eebf0e51303a1c980399bb99a8cf))
+* **deps:** update plugin gitsemver to v7.2.0 ([09b4aed](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/09b4aeda617aa1761ddd3fffcd571d8cf75bd684))
+* **deps:** update python docker tag to v3.15.0 ([fb2ed54](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/fb2ed54db013861aef42022fbf62b89fa62e54dd))
+
+### General maintenance
+
+* **release:** update gradle.properties .env versions to 1.7.0 [skip ci] ([0d0321a](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/0d0321a493805e95c44bd3d4e6b487e7125a10f7))
+
 ## [1.7.0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.6.0...1.7.0) (2026-10-19)
 
 ### Features
