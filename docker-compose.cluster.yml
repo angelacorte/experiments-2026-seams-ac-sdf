@@ -6,9 +6,15 @@ services:
     volumes:
       - angela.cortecchia-volume:/experiment/data
   dynamicPopulationDisplacementBased:
+    depends_on:
+      dynamicPopulationPositionBased:
+        condition: service_completed_successfully
     volumes:
       - angela.cortecchia-volume:/experiment/data
   dynamicPopulationDistanceBased:
+    depends_on:
+      dynamicPopulationDisplacementBased:
+        condition: service_completed_successfully
     volumes:
       - angela.cortecchia-volume:/experiment/data
   # charts and finish only start with the "charts" profile, which the cluster does not enable
