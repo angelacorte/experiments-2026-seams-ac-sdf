@@ -50,6 +50,17 @@ the swarm keeps adapting to robots joining or leaving and to topology changes wi
 We formalize the framework, implement it in [Collektive](https://github.com/Collektive/collektive),
 and evaluate it via simulation across formation and re-formation scenarios that vary shapes, positioning systems, and population size.
 
+![dynamic-displacement-based-star](images/dynamic-displacement-based-star.gif)
+
+*Displacement-based positioning on the star (seed 0): the swarm forms the shape,
+re-spreads after 400 robots join at `t = 1000 s`, and re-forms it after the removal at `t = 2000 s` leaves 50 survivors.*
+
+![framework](images/framework.png)
+
+*Overview of the framework, executed by every robot at every round:
+the SDF DSL defines **what** shape to form, positioning defines **where** each robot is,
+and the control logic defines **how** robots coordinate to form it.*
+
 ### Experiments
 
 The repository contains **three** main experiment configurations, the ones evaluated in the paper.
@@ -134,6 +145,20 @@ Each experiment combines the same building blocks, which mirror the three concer
 - **actuation**: the desired velocity is rotated into the robot's body frame and applied by the `SpeedToTarget` action.
   With range-only perception, each robot learns the rotation between its body frame and the formation frame from how its own commands move it.
 
+![sdf-composition](images/sdf-composition.png)
+
+*An exact disk SDF (a) and implicit fields composed from two overlapping disks A, B (b–d):
+blue denotes negative values (inside), red positive ones (outside), black the zero contour (the shape boundary).*
+
+![positioning-classes](images/positioning-classes.png)
+
+*The three positioning strategies: each robot (red) senses (a) its absolute position in the global frame,
+(b) displacements to its neighbors in aligned local frames, or (c) only distances to its neighbors, with arbitrarily oriented local frames.*
+
+![control-logic](images/control-logic.png)
+
+*Control logic: (a) boundary pull and filtered spacing outside the shape, (b) clipped Voronoi centroid inside, and (c) step-gain adaptation.*
+
 When the frame is built collectively (displacement- and distance-based positioning),
 the leader places the shape inside the swarm (at a point locally farthest from its boundary)
 and disseminates it through the network, so that every robot evaluates the same shape in the same frame,
@@ -165,11 +190,25 @@ and batch over five shapes:
 - `ring`: non-convex, with a hole in the middle (a circle with a smaller circle subtracted);
 - `crescent`: non-convex, obtained by subtracting a circle from another, offset one.
 
+![voronoi-shapes](images/voronoi-shapes.png)
+
+*Voronoi coverage of the five shapes with position-based positioning (100 robots, centered start, seed 0)
+at `t = 0 s`, `40 s`, and `990 s` (left to right for each shape).
+Cell colors encode the cell area relative to the ideal equal share (blue below 1, gray near 1, red above 1),
+hollow markers denote robots outside the shape: the initially uneven cell areas approach the equal share over time.*
+
 Each simulation goes through three population phases:
 at `t = 1000` simulated seconds, `400` new robots spawn near the swarm (within the communication range of existing robots,
 so that a single connected swarm is kept), reaching `500` robots;
 at `t = 2000` simulated seconds, random robots are removed until `50` survivors are left;
 the simulation ends at `t = 3000` simulated seconds.
+
+![voronoi-adaptation](images/voronoi-adaptation.png)
+
+*Runtime adaptation on the star with displacement-based positioning (seed 0): (a) initial formation with 100 robots;
+(b) adaptation after the population grows to 500; (c) redistribution and reference-frame change after removal leaves 50 survivors
+(dashed outline: previous frame); (d) recovered formation. The star marks the elected leader,
+and cell colors encode the Voronoi cell area relative to the ideal equal share (blue below, red above).*
 
 The main scenarios are:
 - _dynamicPopulationPositionBased_: every robot reads its global position,
@@ -183,6 +222,21 @@ The main scenarios are:
 - _dynamicPopulationDistanceBased_: robots perceive only the distances to their neighbors, in arbitrarily oriented local frames.
   Three anchors are elected to define the frame from mutual distances,
   every robot trilaterates its position, and the shape is placed around the anchors.
+
+<table>
+  <tr>
+    <th>Position-based</th>
+    <th>Displacement-based</th>
+    <th>Distance-based</th>
+  </tr>
+  <tr>
+    <td><img src="images/dynamic-position-based-star.gif" alt="position-based star"></td>
+    <td><img src="images/dynamic-displacement-based-star.gif" alt="displacement-based star"></td>
+    <td><img src="images/dynamic-distance-based-star.gif" alt="distance-based star"></td>
+  </tr>
+</table>
+
+*The same star specification formed under the three positioning strategies (seed 0), through the join and removal events.*
 
 The detailed instructions to reproduce the experiment are in the section
 "[Reproduce the entire experiment](#reproduce-the-entire-experiment)".
@@ -261,17 +315,17 @@ At the moment, effect files are available for:
 - run:
 ```bash
 # Position-based experiment with default parameters and graphical interface
-curl https://anonymous.4open.science/api/repo/TBD/file/scripts/position-based.sh | sh
+curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/position-based.sh | sh
 ```
 or
 ```bash
 # Displacement-based experiment with default parameters and graphical interface
-curl https://anonymous.4open.science/api/repo/TBD/file/scripts/displacement-based.sh | sh
+curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/displacement-based.sh | sh
 ```
 or
 ```bash
 # Distance-based experiment with default parameters and graphical interface
-curl https://anonymous.4open.science/api/repo/TBD/file/scripts/distance-based.sh | sh
+curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/distance-based.sh | sh
 ```
 - the repository is in your `Downloads` folder for further inspection.
 
@@ -281,7 +335,7 @@ curl https://anonymous.4open.science/api/repo/TBD/file/scripts/distance-based.sh
    Use the [Gradle/Java compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html) to learn which is the compatible version range.
    The Version of Gradle used in this experiment can be found in the gradle-wrapper.properties file located in the gradle/wrapper folder.
 2. Open a terminal
-3. Download this repository from the [anonymized link](TBD) and extract it on your pc.
+3. Download this repository from the [anonymized link](https://anonymous.4open.science/r/experiments-2026-seams-ac-sdf/) and extract it on your pc.
 4. Move into the root folder with `cd experiments-2026-seams-ac-sdf`
    (on Linux and macOS, run `chmod +x gradlew` if the wrapper is not executable after extraction)
 5. Depending on the platform, run the following command:
@@ -352,6 +406,7 @@ experiments-2026-seams-ac-sdf/
 ├── docker/                     # Dockerfiles to build the containers (simulations and charts)
 ├── effects/                    # JSON specification for Alchemist's GUI visualization
 ├── gradle/                     # Gradle wrapper files
+├── images/                     # Figures from the paper and GIFs of the simulations, used in this README
 ├── python/                     # Plotters (metrics, snapshots, GIFs) and their shared modules, launched by process.py
 ├── scripts/                    # Quick-start scripts (clone the repository and run a graphic simulation)
 ├── src/
