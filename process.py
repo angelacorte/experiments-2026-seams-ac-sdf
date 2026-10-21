@@ -3,7 +3,7 @@
     python process.py                         # all: metrics, snapshots, gifs, fairness
     python process.py metrics snapshots       # some (also by initial: M S G F)
     python process.py S G --where shape=star  # options are passed to the plotters that accept them
-    python process.py S --times 0 700 1500    # instants of the snapshots (default: one every 50)
+    python process.py S --times 0 1000 3000    # instants of the snapshots (default: one every 50)
     python process.py S --every 100           # one snapshot every 100
     python process.py G --until 1000          # gifs up to t = 1000 (also --from, --fps, --frame-step)
     python process.py --sequential            # one plotter at a time (less memory)

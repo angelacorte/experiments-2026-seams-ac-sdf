@@ -47,7 +47,7 @@ python process.py S G --scenario positionBased --where shape=star seed=42
 python process.py G --scenario dynamicPositionBased --where shape=star start=left seed=3 --shape-overlay on --until 1000
 
 # the snapshots of one simulation at chosen instants
-python process.py S --scenario dynamicDisplacementBased --where shape=ring seed=0 --times 0 690 710 990 1010 1500
+python process.py S --scenario dynamicDisplacementBased --where shape=ring seed=0 --times 0 990 1010 1990 2010 2990
 
 # the same simulation for two shapes, every seed
 python process.py S G --scenario dynamicDistanceBased --where shape=star,ring --all-seeds
@@ -74,6 +74,27 @@ Each option goes only to the plotters that accept it.
 | `--format F ...` | metrics, snapshots, fairness | file formats (default `pdf png`) |
 | `--no-cache` | all | parse the data again |
 | `--sequential` | all | one plotter at a time, instead of in parallel |
+
+## Final run: three phases of 1000 time units
+
+The final cloud data in `data/` contains 640 complete simulations, seeds 0..31,
+with population events at 1000 and 2000 and termination at 3000. Plotters read
+the event times from the YAML. Summary checkpoints are the metric exports
+immediately before each event and before termination (990, 1990, 2990).
+
+To regenerate all metrics, paper Voronoi figures, snapshots, GIFs and fairness
+figures (including both population changes):
+
+```bash
+env/bin/python scripts/regenerate-final-visuals.py
+```
+
+Metrics use all seeds; position figures use the first seed of each of the 20
+configurations, with and without the shape overlay. GIFs retain all 1501
+frames; when FFmpeg is installed, frames stream to the encoder to bound memory.
+Four jobs run concurrently. Per-job logs and progress are in
+`logs/final-visuals/`. Previous local data and charts were preserved in folders
+named `data-before-final-run-*` and `charts-before-final-run-*`.
 
 ## Metrics over time: `plot_dynamic.py`
 
@@ -121,7 +142,7 @@ stopped) loses its last instant, which may be written only in part.
 
 ```bash
 python python/plot_positions_snapshots.py                     # one every 50 time units, first seed of each run
-python python/plot_positions_snapshots.py 0 700 1500          # these instants
+python python/plot_positions_snapshots.py 0 1000 3000          # these instants
 python python/plot_positions_snapshots.py --every 100 --until 1000
 python python/plot_positions_snapshots.py --combined          # also all the instants in one figure, 6 per row
 python python/plot_positions_snapshots.py --trail 5 --links 30
@@ -137,7 +158,7 @@ for the combined figure, where `_shape` marks the version with the shape in the 
 
 ```bash
 python python/plot_positions_gif.py --until 1000
-python python/plot_positions_gif.py --from 600 --until 1200 --fps 15 --where shape=star
+python python/plot_positions_gif.py --from 1000 --until 2000 --fps 15 --where shape=star
 ```
 
 One frame per export (`--frame-step N` to keep one every N). GIFs:

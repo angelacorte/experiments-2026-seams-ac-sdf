@@ -119,10 +119,10 @@ def draw_metric(ax, frame: pd.DataFrame, metric: str, palette: dict, events: dic
     elif metric in UNIT_METRICS:
         ax.set_ylim(0.0, 1.03)
         ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
-    max_t = frame[config.TIME_COLUMN].max() if not frame.empty else 1800.0
+    max_t = (frame[config.TIME_COLUMN].max() if not frame.empty else
+             events["killTime"] + events["killTime"] - events["spawnTime"])
     ax.set_xlim(0, max_t)
-    if max_t >= 1800:
-        ax.set_xticks([0, 600, 1200, 1800])
+    ax.set_xticks(sorted({t for t in (0, events["spawnTime"], events["killTime"], max_t) if t <= max_t}))
     ax.tick_params(axis="both", which="major", pad=1.5, length=2.0, width=0.5)
     ax.set_xlabel("Time (s)", labelpad=1.5)
     ax.set_ylabel(metric_label(metric), labelpad=2.0)
@@ -221,7 +221,7 @@ def plot_paper_stack(data, metrics_list, shapes, palette, events, formats, stem:
 
 
 def plot_paper_summary_bars(data: pd.DataFrame, shapes: list[str], palette: dict, formats: list[str]) -> None:
-    """Compact three-panel single-column bar chart replacing the summary table:
+    """Compact three-panel bar chart replacing the summary table:
     (a) steady-state Jain's index J across the 3 phases, (b) initial convergence time T_90^init,
     and (c) re-adaptation time Delta T_90^+400 after the +400 join event."""
     import numpy as np
@@ -231,15 +231,18 @@ def plot_paper_summary_bars(data: pd.DataFrame, shapes: list[str], palette: dict
     x = np.arange(len(shapes))
     width = 0.80 / n_series
 
-    fig = plt.figure(figsize=(COLUMN_WIDTH, 1.38))
-    gs = fig.add_gridspec(1, 3, width_ratios=[1.0, 1.0, 1.0], left=0.09, right=0.995, top=0.86, bottom=0.28, wspace=0.25)
+    fig = plt.figure(figsize=(COLUMN_WIDTH, 1.28))
+    gs = fig.add_gridspec(1, 3, left=0.09, right=0.995, top=0.85, bottom=0.28, wspace=0.25)
     ax_j = fig.add_subplot(gs[0, 0])
     gs_t = gs[0, 1:].subgridspec(1, 2, wspace=0.08)
     ax_t0 = fig.add_subplot(gs_t[0, 0])
     ax_t1 = fig.add_subplot(gs_t[0, 1], sharey=ax_t0)
 
-    # Steady-state J averaged across the three converged checkpoints (t=590, 1190, 1790) per seed
-    checkpoints = data[data[config.TIME_COLUMN].isin([590.0, 1190.0, 1790.0])]
+    events = population_events(data)
+    # Last metric export before each event and before the end of the run.
+    checkpoint_times = [t - config.EXPORT_INTERVAL for t in
+                        (events["spawnTime"], events["killTime"], data[config.TIME_COLUMN].max())]
+    checkpoints = data[data[config.TIME_COLUMN].isin(checkpoint_times)]
     per_seed_j = checkpoints.groupby(["series", config.FACET_VARIABLE, "seed"], observed=True)["jain"].mean().reset_index()
 
     def compute_t90(lo: float, hi: float) -> pd.DataFrame:
@@ -252,8 +255,8 @@ def plot_paper_summary_bars(data: pd.DataFrame, shapes: list[str], palette: dict
                 rows.append({"series": ser, "shape": shp, "seed": sd, "t90": float(hit[config.TIME_COLUMN].iloc[0] - lo)})
         return pd.DataFrame(rows)
 
-    t90_init_df = compute_t90(0.0, 590.0)
-    t90_join_df = compute_t90(600.0, 1190.0)
+    t90_init_df = compute_t90(0.0, events["spawnTime"] - config.EXPORT_INTERVAL)
+    t90_join_df = compute_t90(events["spawnTime"], events["killTime"] - config.EXPORT_INTERVAL)
 
     for i, ser in enumerate(series_list):
         offset = (i - (n_series - 1) / 2) * width
@@ -267,7 +270,8 @@ def plot_paper_summary_bars(data: pd.DataFrame, shapes: list[str], palette: dict
 
             for df_t, means, stds in ((t90_init_df, t0_means, t0_stds), (t90_join_df, t1_means, t1_stds)):
                 tvals = df_t[(df_t["series"] == ser) & (df_t["shape"] == shp)]["t90"] if not df_t.empty else pd.Series(dtype=float)
-                if len(tvals) >= 9:
+                total_seeds = data[(data["series"] == ser) & (data[config.FACET_VARIABLE] == shp)]["seed"].nunique()
+                if len(tvals) > total_seeds / 2:
                     means.append(tvals.mean())
                     stds.append(tvals.std())
                 else:
@@ -288,34 +292,43 @@ def plot_paper_summary_bars(data: pd.DataFrame, shapes: list[str], palette: dict
                                  markeredgewidth=0.55, zorder=4)
 
     short_shapes = ["cir", "sta", "hex", "rin", "cre"]
-    ax_j.set_xticks(x, short_shapes, fontsize=6.2)
+    ax_j.set_xticks(x, short_shapes, fontsize=5.8)
     ax_j.set_ylim(0.0, 1.05)
     ax_j.set_yticks([0.0, 0.25, 0.5, 0.75, 1.0], ["0", ".25", ".5", ".75", "1"])
-    ax_j.set_ylabel(r"Fairness $J$", labelpad=1.5, fontsize=7.2)
-    ax_j.set_title(r"(a) Steady-state $J$", fontsize=7.0, pad=2.0)
-    ax_j.tick_params(axis="both", which="major", pad=1.0, length=1.5, width=0.5, labelsize=6.2)
+    ax_j.set_ylabel(r"Fairness $J$", labelpad=1.5, fontsize=6.2)
+    ax_j.set_title(r"(a) Steady-state $J$", fontsize=6.8, pad=2.0)
+    ax_j.tick_params(axis="both", which="major", pad=1.0, length=1.5, width=0.5, labelsize=5.8)
     ax_j.grid(axis="x")
 
     for ax_curr, title, show_yticklabels in (
         (ax_t0, r"(b) $T_{90}^{\text{init}}$ (s)", True),
         (ax_t1, r"(c) $\Delta T_{90}^{+400}$ (s)", False),
     ):
-        ax_curr.set_xticks(x, short_shapes, fontsize=6.2)
-        ax_curr.set_ylim(0, 600)
-        ax_curr.set_yticks([0, 200, 400, 600])
+        ax_curr.set_xticks(x, short_shapes, fontsize=5.8)
+        phase_duration = max(events["spawnTime"], events["killTime"] - events["spawnTime"])
+        ax_curr.set_ylim(0, phase_duration)
+        ax_curr.set_yticks(np.linspace(0, phase_duration, 3))
         if not show_yticklabels:
             ax_curr.tick_params(labelleft=False)
-        ax_curr.set_title(title, fontsize=7.0, pad=2.0)
-        ax_curr.tick_params(axis="both", which="major", pad=1.0, length=1.5, width=0.5, labelsize=6.2)
+        ax_curr.set_title(title, fontsize=6.8, pad=2.0)
+        ax_curr.tick_params(axis="both", which="major", pad=1.0, length=1.5, width=0.5, labelsize=5.8)
         ax_curr.grid(axis="x")
 
     handles = scenario_handles(data, palette)
-    fig.legend(handles=handles, loc="upper center", ncol=2, fontsize=6.3, frameon=False,
-               bbox_to_anchor=(0.52, 0.14), handlelength=1.1, handletextpad=0.3, columnspacing=0.8)
+    compact_labels = {
+        "Position-based (outside start)": "Position (outside)",
+        "Position-based (centered start)": "Position (centered)",
+        "Displacement-based": "Displacement",
+        "Distance-based": "Distance",
+    }
+    for handle in handles:
+        handle.set_label(compact_labels.get(handle.get_label(), handle.get_label()))
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles), fontsize=6.0, frameon=False,
+               bbox_to_anchor=(0.52, 0.005), handlelength=0.8, handletextpad=0.25, columnspacing=0.55)
     paper_dir = config.ROOT / "charts" / "paper"
     paper_dir.mkdir(parents=True, exist_ok=True)
     for fmt in formats:
-        fig.savefig(paper_dir / f"summary_bars.{fmt}", bbox_inches="tight", pad_inches=0.02, dpi=300)
+        fig.savefig(paper_dir / f"summary_bars.{fmt}", dpi=300)
     plt.close(fig)
 
 

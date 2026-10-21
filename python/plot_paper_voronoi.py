@@ -3,8 +3,8 @@ among the devices (as in plot_positions_fairness.py) at three instants side by s
 its device over the fair share (colorbar in a figure of its own, shared by all the shapes), with Jain's fairness index
 of the shares above each panel.
 
-    python python/plot_paper_voronoi.py                                   # every shape, centered start, t = 0 40 590
-    python python/plot_paper_voronoi.py 40 150 590 --where shape=star start=left
+    python python/plot_paper_voronoi.py                                   # every shape, centered start, before spawn
+    python python/plot_paper_voronoi.py 40 150 990 --where shape=star start=left
     python python/plot_paper_voronoi.py --width 3.49                      # full IEEE column (default: 1.70, half column)
 
 Charts: charts/paper/voronoi_<run>.<fmt>, and voronoi_legend.<fmt> with the colorbar shared by all of them
@@ -144,8 +144,8 @@ def draw(
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("times", nargs="*", type=float, default=[0.0, 40.0, 590.0],
-                        help="the instants of the panels (default: 0 40 590, before the population changes)")
+    parser.add_argument("times", nargs="*", type=float,
+                        help="the instants of the panels (default: 0, 40, last metric export before spawn)")
     parser.add_argument("--scenario", nargs="+", default=["dynamicPositionBased"], help="data/positions folders")
     parser.add_argument("--where", nargs="+", default=["start=centered"], metavar="NAME=VALUES",
                         help="filters on the header (default: start=centered)")
@@ -156,17 +156,19 @@ def main() -> None:
     args = parser.parse_args()
 
     style = style_for_width(args.width)
-    fig_height = args.width / len(args.times)
     selected = pos.select_runs(args.scenario, pos.parse_filters(args.where), all_seeds=False)
     if not selected:
         raise SystemExit(f"No run in {pos.POSITIONS_DIR} matches")
     for scenario, path in selected:
         run = pos.load_run(scenario, path)
-        limits = view(run, args.times)
+        events = pos.population_events(scenario) or config.DEFAULT_POPULATION
+        times = args.times or [0.0, 40.0, events["spawnTime"] - config.EXPORT_INTERVAL]
+        fig_height = args.width / len(times)
+        limits = view(run, times)
         # Same size for every shape (no tight bounding box, which would crop each one differently)
-        fig, axes = plt.subplots(1, len(args.times), figsize=(args.width, fig_height), layout="constrained")
+        fig, axes = plt.subplots(1, len(times), figsize=(args.width, fig_height), layout="constrained", squeeze=False)
         fig.get_layout_engine().set(w_pad=0.005, h_pad=0.005, wspace=0.01)
-        for ax, t in zip(axes, args.times):
+        for ax, t in zip(axes.flat, times):
             draw(ax, run, t, limits, style)
         save(fig, f"voronoi_{run.name}", args)
     legend(args, style, fig_height)
@@ -175,7 +177,7 @@ def main() -> None:
 
 
 def regimes_comparison(args: argparse.Namespace) -> None:
-    """Compare Position-based, Displacement-based (leader), and Distance-based (anchors) on circle and ring at t = 590."""
+    """Compare the three regimes on circle and ring immediately before the spawn event."""
     regimes = [
         ("dynamicPositionBased", {"start": ["centered"]}, "(a) Position-based"),
         ("dynamicDisplacementBased", {}, "(b) Displacement-based"),
@@ -194,7 +196,9 @@ def regimes_comparison(args: argparse.Namespace) -> None:
                 ax.axis("off")
                 continue
             run = pos.load_run(*selected[0])
-            draw(ax, run, 590.0, view_at(run, 590.0, pad=0.56), style, show_roles=True)
+            events = pos.population_events(scenario) or config.DEFAULT_POPULATION
+            time = events["spawnTime"] - config.EXPORT_INTERVAL
+            draw(ax, run, time, view_at(run, time, pad=0.56), style, show_roles=True)
             if row_idx == 0:
                 ax.set_title(label, fontsize=7.0, pad=2)
     handles = [
@@ -219,13 +223,18 @@ def adaptation_sequence(args: argparse.Namespace) -> None:
     if not selected:
         return
     run = pos.load_run(*selected[0])
+    events = pos.population_events(run.scenario) or config.DEFAULT_POPULATION
+    before_spawn = events["spawnTime"] - config.EXPORT_INTERVAL
+    before_kill = events["killTime"] - config.EXPORT_INTERVAL
+    after_kill = events["killTime"] + 76.0
+    final = float(run.times[-1]) - config.EXPORT_INTERVAL
     style = style_for_width(HALF_COLUMN_WIDTH)
     style["dot"] = 2.0
     phases = [
-        (590.0, r"$t{=}590\text{ s}$ ($N{=}100$)", None),
-        (1190.0, r"$t{=}1190\text{ s}$ ($N{=}500$)", None),
-        (1276.0, r"$t{=}1276\text{ s}$ ($N{=}50$)", 1190.0),
-        (1790.0, r"$t{=}1790\text{ s}$ ($N{=}50$)", None),
+        (before_spawn, "(a) Initial", None),
+        (before_kill, "(b) Growth", None),
+        (after_kill, "(c) Removal", before_kill),
+        (final, "(d) Recovery", None),
     ]
     fig, axes = plt.subplots(1, len(phases), figsize=(FULL_COLUMN_WIDTH, 1.02), layout="constrained")
     fig.get_layout_engine().set(w_pad=0.01, h_pad=0.01, wspace=0.02)

@@ -135,7 +135,7 @@ File(rootProject.rootDir.path + "/src/main/yaml")
                 """
                     terminate:
                       type: AfterTime
-                      parameters: [ 1800 ]
+                      parameters: [ 3000 ]
                     launcher:
                       type: DefaultLauncher
                       parameters:

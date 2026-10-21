@@ -3,7 +3,7 @@ with the leader and the anchors, and optionally the shape in the background (see
 
     python python/plot_positions_gif.py                           # first seed of each run, both versions
     python python/plot_positions_gif.py --where shape=star --shape-overlay on --fps 12
-    python python/plot_positions_gif.py --from 600 --until 1200 --frame-step 2 --trail 4
+    python python/plot_positions_gif.py --from 1000 --until 2000 --frame-step 2 --trail 4
 
 GIFs: charts/positions/<scenario>/<run>/gif/<run>[_shape].gif
 """
@@ -16,7 +16,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation, PillowWriter
+from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter, writers
 
 import positions as pos
 import render
@@ -51,6 +51,8 @@ def main() -> None:
         frames = [t for t in run.times
                   if (args.start is None or t >= args.start) and (args.until is None or t <= args.until)]
         frames = frames[:: max(args.frame_step, 1)]
+        if not frames:
+            continue
         norm = render.color_norm(run)
         for shape in overlays(args.shape_overlay):
             fig, ax = plt.subplots(figsize=render.figure_size(run), layout="constrained")
@@ -64,8 +66,19 @@ def main() -> None:
 
             output = pos.CHARTS_DIR / scenario / run.name / "gif" / f"{run.name}{'_shape' if shape else ''}.gif"
             output.parent.mkdir(parents=True, exist_ok=True)
-            FuncAnimation(fig, update, frames=frames, blit=False).save(output, writer=PillowWriter(fps=args.fps),
-                                                                       dpi=args.dpi)
+            # Limits, legend and colorbar stay fixed throughout the run.
+            # Solve their layout once instead of repeating it for every frame.
+            update(frames[0])
+            fig.canvas.draw()
+            fig.set_layout_engine(None)
+            # Stream long runs instead of retaining all 1501 rendered frames
+            # in RAM. A per-frame palette bounds FFmpeg's memory use as well.
+            writer = (FFMpegWriter(fps=args.fps, codec="gif", extra_args=[
+                "-filter_complex_threads", "1", "-filter_complex",
+                "split[a][b];[a]palettegen=stats_mode=single[p];[b][p]paletteuse=new=1",
+                "-threads", "1", "-loop", "0",
+            ]) if writers.is_available("ffmpeg") else PillowWriter(fps=args.fps))
+            FuncAnimation(fig, update, frames=frames, blit=False).save(output, writer=writer, dpi=args.dpi)
             plt.close(fig)
             print(f"[gif] {output} ({len(frames)} frames)")
 

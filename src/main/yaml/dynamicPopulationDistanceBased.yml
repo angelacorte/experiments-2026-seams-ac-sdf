@@ -6,9 +6,9 @@ variables:
   positionsPath: &positionsPath { formula: "'data/positions/' + filename" } # Where the node positions are exported (for the plots)
   cellReach: &cellReach { formula: 0.5 * communicationRange } # Reach of a Voronoi cell (Lloyd): half the range, so that the neighbors that shape it are in range
   spawnRangeFraction: &spawnRangeFraction 0.8 # Fraction of the communication range within which nodes spawn
-  spawnTime: &spawnTime 600
+  spawnTime: &spawnTime 1000
   spawnCount: &spawnCount 400
-  killTime: &killTime 1200
+  killTime: &killTime 2000
   survivors: &survivors 50
   nodes: &nodes 100
   communicationRange: &communicationRange
@@ -106,4 +106,4 @@ export:
 
 terminate: # Three equal spans: before the spawn, between the spawn and the kill, after the kill
   - type: AfterTime
-    parameters: [ 1800.0 ]
+    parameters: [ 3000.0 ]

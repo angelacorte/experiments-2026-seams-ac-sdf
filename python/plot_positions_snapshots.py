@@ -4,7 +4,7 @@ position (warm deep inside, cold outside), with the leader (star) and the anchor
     python python/plot_positions_snapshots.py                     # one every 50 time units, first seed of each run
     python python/plot_positions_snapshots.py --every 100         # one every 100
     python python/plot_positions_snapshots.py --until 1000        # one every 50, up to t = 1000
-    python python/plot_positions_snapshots.py 0 690 710 1500     # these instants (the nearest export)
+    python python/plot_positions_snapshots.py 0 990 1010 3000     # these instants (the nearest export)
     python python/plot_positions_snapshots.py --scenario dynamicPositionBased --where shape=star start=left
     python python/plot_positions_snapshots.py --combined         # also all the instants in one figure (6 per row)
     python python/plot_positions_snapshots.py --shape-overlay on # only the version with the shape

@@ -14,3 +14,10 @@ timeprocessed
 python/.cache/
 __pycache__/
 /data-old/
+
+# Detached cloud batches
+/logs/
+.cloud-batch.lock
+.cloud-batch.pid
+/data-before-final-run-*/
+/charts-before-final-run-*/
