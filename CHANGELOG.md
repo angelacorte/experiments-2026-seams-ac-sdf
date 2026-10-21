@@ -1,3 +1,22 @@
+## [1.8.1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.8.0...1.8.1) (2026-10-21)
+
+### Bug Fixes
+
+* update Dockerfile to use Python 3.14.8 and add service dependencies in docker-compose ([a34ff2d](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/a34ff2dfcd90a97b305c653870026b1435d65f03))
+
+### Documentation
+
+* update readme ([1675a70](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/1675a709af1c0ab84d14755214b62aa05d466552))
+
+### General maintenance
+
+* **release:** update gradle.properties .env versions to 1.8.0 [skip ci] ([13a0d4a](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/13a0d4a5fafe40b75f0e8a37ed2dd08f6f931382))
+
+### Refactoring
+
+* unify default shape ([b01e553](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/b01e553054c9c8fb88080c8d07eec6a0427c775a))
+* unify default shape ([45b9292](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/45b9292dc2fd65b098b14db78e1acb298b48eaf5))
+
 ## [1.8.0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.7.1...1.8.0) (2026-10-21)
 
 ### Features
