@@ -1,20 +1,12 @@
-# TBD
+# A Macroprogramming Framework for Adaptive Swarm Formation via Signed Distance Functions
 
-[//]: # (This artifact is associated with the regular paper article submitted in the Main Track of the SEAMS 2026 conference.)
+This artifact is associated with the regular paper article submitted in the Main Track of the SEAMS 2026 conference.
 
-
-[Zenodo repository](TBD).
-[![DOI](TBD)](TBD)
+[Zenodo repository](TBD) - [![DOI](TBD)](TBD) > both currently anonimized for double-blind review.
 
 ### Authors
 
-| **Angela Cortecchia** (*)  | **Gianluca Aguzzi** (*)  | **Danilo Pianini**(*)   |
-|:--------------------------:|:------------------------:|:---------------------:|
-| angela.cortecchia@unibo.it | gianluca.aguzzi@unibo.it | danilo.pianini@unibo.it |
-
-(*)
-*Department of Computer Science and Engineering
-Alma Mater Studiorum --- Università di Bologna - Cesena, Italy*
+Anonimized for double-blind review.
 
 ### Table of Contents
 - [About](#about)
@@ -38,13 +30,51 @@ Alma Mater Studiorum --- Università di Bologna - Cesena, Italy*
 
 ## About
 
-TODO
+Robot swarms are decentralized self-adaptive systems that must form, maintain, and re-form spatial formations
+as tasks, environments, and their population change at runtime.
+Engineering such formations involves three concerns:
+*what* shape the swarm should take,
+*where* each robot is with respect to that shape,
+and *how* robots coordinate to realize it.
+However, existing approaches typically bind a shape representation to a specific control law and positioning assumption,
+so changing any of them requires redesigning the collective behavior.
+In this paper, we propose a macroprogramming framework that treats formations as first-class, runtime-updatable specifications,
+decoupled from their distributed realization.
+We express formations as Signed Distance Functions (SDFs) composed through set-theoretic and blending operators,
+which every robot evaluates locally, independently of swarm size and robot identities.
+Positioning and control are aggregate programs:
+the former computes the frame in which each robot evaluates the SDF (from global localization, a leader, or fixed anchors);
+the latter drives robots into the shape and spreads them evenly through Lloyd-style coverage over neighbor positions.
+Since each layer is a self-organizing field computation,
+the swarm keeps adapting to robots joining or leaving and to topology changes without centralized coordination.
+We formalize the framework, implement it in [Collektive](https://github.com/Collektive/collektive),
+and evaluate it via simulation across formation and re-formation scenarios that vary shapes, positioning systems, and population size.
 
 ### Experiments
 
-The repository currently contains **** main experiment configurations and two smaller support scenarios:
+The repository contains **three** main experiment configurations, the ones evaluated in the paper.
+All of them run the *same* formation specification and control logic,
+and differ only in the positioning strategy (i.e., what each robot perceives of space):
 
-TODO
+- `dynamicPopulationPositionBased`: **position-based** (global) perception, every robot knows its absolute position;
+  batch over the shape and the initial deployment (`start` in `[left, centered]`).
+- `dynamicPopulationDisplacementBased`: **displacement-based** (aligned relative) perception,
+  robots sense the relative displacement of their neighbors and localize with respect to an elected leader.
+- `dynamicPopulationDistanceBased`: **distance-based** (range-only) perception,
+  robots sense only the distances to their neighbors and trilaterate with respect to three elected anchors.
+
+In these configurations the population changes at runtime:
+the swarm starts with 100 robots, then 400 robots join it,
+and later random robots are removed until only 50 survivors are left.
+They assess whether the swarm forms the shape, whether it does so under all three perception strategies,
+and whether it re-converges when robots join or leave.
+
+The repository also contains three additional scenarios, `positionBased`, `displacementBased`, and `distanceBased`,
+which use the same three positioning strategies but **never change the number of robots** (always 100).
+They are not part of the quantitative evaluation:
+they just give a quick idea of how the swarm behaves with the different shapes
+(the same `circle`, `hexagon`, `star`, `ring`, and `crescent`),
+and are handy to inspect the formation of a single shape in the graphical interface.
 
 ## Getting Started
 
@@ -62,7 +92,7 @@ In order to successfully download and execute the graphical experiments, you wil
 
 To reproduce the result-processing pipeline natively, you will also need:
 
-- Python `3.14.0` recommended, matching `.python-version`;
+- Python `3.14` recommended, matching `.python-version`;
 - `pip` to install the dependencies listed in `requirements.txt`.
 
 To use the container-based workflow, you will additionally need:
@@ -87,16 +117,72 @@ and the simulation tasks are generated automatically from the YAML files in `src
 
 ### Understanding the experiments
 
-TODO
+Each experiment combines the same building blocks, which mirror the three concerns of adaptive formation:
+
+- **what** (formation specification): the target shape is an SDF $\phi$ built with the Kotlin DSL in
+  `it.unibo.collektive.sdf` (closed-form primitives such as `Circle`, `Polygon`, `Segment`,
+  combined through union, intersection, difference, offsets, and transformations).
+  The shapes used by the experiments are declared by name in `src/main/resources/shapes.yml`
+  and selected through the `shape` variable of each YAML file;
+- **where** (positioning): an aggregate program builds the *formation frame* in which each robot evaluates $\phi$,
+  returning its estimated position and the offsets of its neighbors (`it.unibo.collektive.localization.Positioning`):
+  `global` (position read from a location sensor), `leaderRelative` (displacements accumulated from a leader elected with `boundedElection`),
+  or `anchorBased` (three anchors elected across multiple hops, and trilateration from DV-distance estimates);
+- **how** (control logic): `latticeVelocity` (`it.unibo.collektive.coverage`) pulls robots outside the shape towards it
+  along $-\nabla\phi$, and spreads robots inside it towards the centroid of their local Voronoi cell clipped to the shape (Lloyd-style coverage),
+  with an Rprop-inspired adaptive step to damp oscillations;
+- **actuation**: the desired velocity is rotated into the robot's body frame and applied by the `SpeedToTarget` action.
+  With range-only perception, each robot learns the rotation between its body frame and the formation frame from how its own commands move it.
+
+When the frame is built collectively (displacement- and distance-based positioning),
+the leader places the shape inside the swarm (at a point locally farthest from its boundary)
+and disseminates it through the network, so that every robot evaluates the same shape in the same frame,
+and a new leader re-places it if the previous one is removed.
+
+All scenarios use an adaptive communication model (`AdaptiveRange`):
+each robot adjusts its communication range to have about `12 ± 6` neighbors,
+starting from `30` simulated meters and staying within `[1, 100]` simulated meters.
+
+During the simulation, every `10` simulated seconds the `FormationMetrics` and `CoverageMetrics` extractors
+compute, from the ground-truth positions (that robots never perceive),
+how evenly the robots cover the placed shape:
+Jain's fairness index over the Voronoi cell areas (`jain`), the fraction of robots inside the shape (`inside`),
+the average normalized motion (`motion`), and further coverage statistics.
+These metrics are written to `data/<experiment-name>/<experiment-name>_seed-<seed>_shape-<shape>[_start-<start>].csv`.
+Every `2` simulated seconds, `DevicePositionsExporter` also records the position, the role (leader, anchor, or plain node),
+and the value of the SDF of each robot under `data/positions/<experiment-name>/`, which are used for snapshots and GIFs.
 
 ### Walk-through the experiments
 
-This section provides a brief overview of the tracking experiments currently available in the repository.
+This section provides a brief overview of the formation experiments currently available in the repository.
+All three main scenarios start with `100` robots with unique identifiers,
+deployed at random in a `100 x 100` simulated meters environment,
+and batch over five shapes:
 
-TODO
+- `circle`: convex, without sharp corners;
+- `hexagon`: convex, without sharp corners;
+- `star`: non-convex, with sharper corners;
+- `ring`: non-convex, with a hole in the middle (a circle with a smaller circle subtracted);
+- `crescent`: non-convex, obtained by subtracting a circle from another, offset one.
+
+Each simulation goes through three population phases:
+at `t = 1000` simulated seconds, `400` new robots spawn near the swarm (within the communication range of existing robots,
+so that a single connected swarm is kept), reaching `500` robots;
+at `t = 2000` simulated seconds, random robots are removed until `50` survivors are left;
+the simulation ends at `t = 3000` simulated seconds.
 
 The main scenarios are:
-
+- _dynamicPopulationPositionBased_: every robot reads its global position,
+  and the shape lies where `shapes.yml` places it.
+  Since with a centered deployment most robots would already start inside the shape,
+  the scenario also batches over `start`: `centered` (square of side `100` around the shape center)
+  and `left` (all robots deployed to the left of the shape, none inside);
+- _dynamicPopulationDisplacementBased_: robots perceive only the relative displacements of their neighbors in aligned frames.
+  A leader is elected, every robot computes its position relative to it by accumulating displacements along the shortest path,
+  and the shape is placed around the leader;
+- _dynamicPopulationDistanceBased_: robots perceive only the distances to their neighbors, in arbitrarily oriented local frames.
+  Three anchors are elected to define the frame from mutual distances,
+  every robot trilaterates its position, and the shape is placed around the anchors.
 
 The detailed instructions to reproduce the experiment are in the section
 "[Reproduce the entire experiment](#reproduce-the-entire-experiment)".
@@ -104,7 +190,19 @@ The detailed instructions to reproduce the experiment are in the section
 A graphical simulation can be launched from a Unix terminal with one of the following commands:
 
 ```bash
-./gradlew runTODOGraphic
+./gradlew runDynamicPopulationPositionBasedGraphic
+./gradlew runDynamicPopulationDisplacementBasedGraphic
+./gradlew runDynamicPopulationDistanceBasedGraphic
+```
+
+The additional fixed-population scenarios have the same setup (100 robots deployed at random in the `100 x 100` environment,
+same positioning strategies and control logic), but no robot joins or leaves:
+they only show how the swarm forms each shape, and can be launched with:
+
+```bash
+./gradlew runPositionBasedGraphic
+./gradlew runDisplacementBasedGraphic
+./gradlew runDistanceBasedGraphic
 ```
 
 or through the scripts in the section
@@ -114,11 +212,15 @@ and it is therefore unnecessary for graphical runs.
 
 Once the simulation has started, the Alchemist GUI will open.
 After Alchemist finishes loading,
-you will see the zebra nodes (blue squares) following the replayed trajectories and the filter nodes deployed according to the selected scenario.
-In fixed-sensor experiments, the filter grid stays in place while the zebras move through the monitored area.
-In moving-sensor experiments, the grid progressively follows the estimated target centroid.
-In the leader-based experiment, the elected leader is the node responsible for running the centralized update step;
-after the configured leader failure, the remaining active sensors elect a new leader and continue the computation.
+you will see the robots deployed in the environment,
+colored according to their signed distance from the shape (`distanceToSDF`),
+with the leader highlighted (`leader`).
+Robots outside the shape move towards it, and those inside progressively spread until they cover it evenly.
+In the dynamic scenarios, at the spawn event the new robots appear around the swarm, enter the shape, and the swarm re-spreads;
+at the removal event, the survivors spread again over the whole shape.
+In the displacement- and distance-based scenarios, if the leader (or an anchor) is removed,
+a new one is elected and the formation frame, and with it the placed shape, may move accordingly.
+In the distance-based scenarios, the heading of each robot and its actuation are drawn as well.
 
 The nodes may be initially hidden depending on the monitor resolution and the default zoom level of the GUI,
 but they are present in the simulation.
@@ -132,7 +234,7 @@ For more GUI features, please refer to the
 
 ### Reproduce the entire experiment
 
-**WARNING**: re-running the whole experiment may take a very long time on a normal computer.
+**WARNING**: re-running the whole experiment to gather data may take a very long time on a normal computer.
 
 #### Simulation Graphical Interface
 
@@ -145,21 +247,31 @@ please refer to the
 The JSON files under `effects/` define the visual overlays used by the supported graphic runs.
 At the moment, effect files are available for:
 
-- TODO
+- `dynamicPopulationPositionBased`
+- `dynamicPopulationDisplacementBased`
+- `dynamicPopulationDistanceBased`
+- `positionBased`
+- `displacementBased`
+- `distanceBased`
 
 #### Extremely quick-start of a basic experiment -- `(ba|z|fi)?sh` users only
 
 - Requires a Unix terminal (`(ba|z|fi)?sh`)
-- `curl` must be installed
+- `curl` and `unzip` must be installed
 - run:
 ```bash
-# Fixed Sensors Leader Based experiment with default parameters and graphical interface || TODO
-curl https://raw.githubusercontent.com/domm99/experiments-acsos-2026-DPF-multi-object-tracking/refs/heads/master/fixed-sensors-leader-based.sh | bash 
+# Position-based experiment with default parameters and graphical interface
+curl https://anonymous.4open.science/api/repo/TBD/file/scripts/position-based.sh | sh
 ```
 or
 ```bash
-# Moving Sensors Neighbors Based experiment with default parameters and graphical interface || TODO
-curl https://raw.githubusercontent.com/domm99/experiments-acsos-2026-DPF-multi-object-tracking/refs/heads/master/moving-sensors-neighbors-based.sh | bash 
+# Displacement-based experiment with default parameters and graphical interface
+curl https://anonymous.4open.science/api/repo/TBD/file/scripts/displacement-based.sh | sh
+```
+or
+```bash
+# Distance-based experiment with default parameters and graphical interface
+curl https://anonymous.4open.science/api/repo/TBD/file/scripts/distance-based.sh | sh
 ```
 - the repository is in your `Downloads` folder for further inspection.
 
@@ -169,8 +281,9 @@ curl https://raw.githubusercontent.com/domm99/experiments-acsos-2026-DPF-multi-o
    Use the [Gradle/Java compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html) to learn which is the compatible version range.
    The Version of Gradle used in this experiment can be found in the gradle-wrapper.properties file located in the gradle/wrapper folder.
 2. Open a terminal
-3. Clone this repository on your pc with `git clone https://github.com/domm99/experiments-acsos-2026-DPF-multi-object-tracking`.
-4. Move into the root folder with `cd experiments-acsos-2026-DPF-multi-object-tracking`
+3. Download this repository from the [anonymized link](TBD) and extract it on your pc.
+4. Move into the root folder with `cd experiments-2026-seams-ac-sdf`
+   (on Linux and macOS, run `chmod +x gradlew` if the wrapper is not executable after extraction)
 5. Depending on the platform, run the following command:
     - Bash compatible (Linux, Mac OS X, Git Bash, Cygwin): ``` ./gradlew run<ExperimentName>Graphic ```
     - Windows native (cmd.exe, Powershell): ``` gradlew.bat run<ExperimentName>Graphic ```
@@ -193,9 +306,14 @@ Depending on the platform, there may be different ways to set the environment va
   Moreover, due to Alchemist's limitations, the graphical interface will not appear if run on a docker container.
 
 The corresponding YAML simulation files to the experiments cited above are the following,
-- _fixedSensorsLB_
-- _fixedSensorsNB_
-- _movingSensorsNB_
+- _dynamicPopulationPositionBased_
+- _dynamicPopulationDisplacementBased_
+- _dynamicPopulationDistanceBased_
+
+and, for the additional fixed-population scenarios,
+- _positionBased_
+- _displacementBased_
+- _distanceBased_
 
 **Notes:**
 - due to Alchemist limitations, the graphical interface is intended for local/native execution rather than containerized runs.
@@ -206,10 +324,18 @@ To change the parameters of the experiments, edit the YAML files in `src/main/ya
 
 The parameters you will most likely tune are:
 
-|| TODO
+- `shape`: the shape to form, by name from `src/main/resources/shapes.yml`
+  (graphic runs use the first value, batch runs sweep over the list);
+- `nodes`: the initial number of robots;
+- `communicationRange`: the initial communication range (the `AdaptiveRange` network model then adapts it to have `12 ± 6` neighbors);
+- `spawnTime`, `spawnCount`, `killTime`, and `survivors`: when and how the population changes (dynamic scenarios only).
+
+New shapes can be added to `src/main/resources/shapes.yml`
+by giving the SDF `type` (e.g., `Star`, `Ring`, `TextBlock`) and its constructor parameters by name;
+see the README of the `it.unibo.collektive.sdf` package for the available primitives, shapes, and operators.
 
 Each change in the parameters will result in a different setup and execution of the experiment.
-The parameters provided in the YAML files are the ones used for the evaluation and the ones evaluated as "optimal."
+The parameters provided in the YAML files are the ones used for the evaluation.
 
 For more information about the simulation DSL,
 please refer to the
@@ -220,7 +346,6 @@ please refer to the
 The project is currently organized as follows:
 
 ```text
-|| TODO
 experiments-2026-seams-ac-sdf/
 ├── .github/workflows/          # CI: build-and-deploy and dispatcher workflows
 ├── data/                       # Simulation exports, used to generate the charts
@@ -228,21 +353,23 @@ experiments-2026-seams-ac-sdf/
 ├── effects/                    # JSON specification for Alchemist's GUI visualization
 ├── gradle/                     # Gradle wrapper files
 ├── python/                     # Plotters (metrics, snapshots, GIFs) and their shared modules, launched by process.py
+├── scripts/                    # Quick-start scripts (clone the repository and run a graphic simulation)
 ├── src/
 │   └── main/
 │       ├── kotlin/it/unibo/    # Kotlin source code for the experiments
 │       │   ├── alchemist/      # Alchemist extensions
-│       │   │   ├── boundary/   # GUI effects (effects) and data extractors: coverage, formation, and placement metrics (extractors)
-│       │   │   └── model/      # Movement actions, deployments, move strategies, and reactions (spawn and kill nodes)
+│       │   │   ├── boundary/   # GUI effects (effects), position exporter (exporters), and coverage/formation metrics (extractors)
+│       │   │   └── model/      # Movement actions, deployments (ShapeStart), move strategies, and reactions (spawn and kill nodes)
 │       │   └── collektive/
+│       │       ├── actuation/         # Actuation: from the formation frame to the body frame (aligned or self-aligned)
 │       │       ├── alchemist/device/  # Collektive integration for Alchemist: body frame, parameters, and sensors
 │       │       │   └── sensors/       # Location, relative position, and shape definition (ShapeProperty)
 │       │       ├── catalog/           # ShapeCatalog: builds the shapes defined in shapes.yml, by name
-│       │       ├── coverage/          # Shape coverage: Lloyd on the Voronoi cell, local border of the shape, and adaptive step
-│       │       ├── entrypoint/        # Entrypoints for the experiments (position, distance, and displacement based)
+│       │       ├── coverage/          # Control logic: Lloyd on the Voronoi cell, local border of the shape, and adaptive step
+│       │       ├── entrypoint/        # Entrypoints for the experiments (position, displacement, and distance based)
 │       │       ├── geometry/          # Positions and vectors in the plane, with their operations
-│       │       ├── localization/      # GPS-free localization: anchor election, anchor frame, and frame alignment
 │       │       ├── library/           # Aggregate building blocks shared by the entrypoints (e.g., the shape spread by the leader)
+│       │       ├── localization/      # Positioning: global, leader-relative, anchor election, trilateration, and frame alignment
 │       │       └── sdf/               # DSL for 2D Signed Distance Fields: primitives, shapes, and text (see its README)
 │       ├── resources/
 │       │   └── shapes.yml      # The shapes the experiments batch over: SDF type and constructor parameters, by name
@@ -250,22 +377,63 @@ experiments-2026-seams-ac-sdf/
 ├── build.gradle.kts            # Gradle build, generates the simulation tasks from the YAML files
 ├── docker-compose.yml          # Runs the simulations and the charts in containers
 ├── process.py                  # Runs all the plotters (or some: python process.py --help)
+└── run-batches.sh              # Runs the three dynamic-population batches in sequence
 ```
 
 #### Simulation entrypoint
 
-The aggregate entrypoints for the experiments are located in the `it.unibo.collektive` package,
-|| TODO
-
+The aggregate entrypoints for the experiments are located in the `it.unibo.collektive.entrypoint` package,
+in `Entrypoint.kt`.
 Each YAML file declares the function called by Alchemist through `RunCollektiveProgram`.
-That function is executed periodically by every filter node and is responsible for reading the local simulation molecules,
+That function is executed periodically by every node and is responsible for reading the local sensors and simulation molecules,
 running the Collektive aggregate computation,
-and storing the updated output molecules such as || TODO.
+and storing the output molecules, such as the desired velocity (later applied by the `SpeedToTarget` action),
+`distanceToSDF`, and `leader`.
+
+All the entrypoints delegate to the same modular function, `swarmFormation`,
+which takes the three concerns as pluggable parameters:
+
+```kotlin
+fun Aggregate<Int>.swarmFormation(
+    positioning: Positioning,          // where: builds the formation frame
+    translateShape: ShapeTranslation,  // what: places the SDF in that frame
+    control: FormationControl = FormationControl.lattice(), // how: desired velocity
+    actuate: Actuation = Actuation.aligned,                 // from the frame to the body frame
+)
+```
 
 The entrypoints used by the current scenarios are:
-- || TODO
+- _positionBased_ and _dynamicPopulationPositionBased_:
+  `it.unibo.collektive.entrypoint.EntrypointKt.positionBasedEntrypoint`.
+  It uses `Positioning.global` (each robot reads its coordinates from its `LocationSensor`),
+  `ShapeTranslation.global` (the shape lies where `shapes.yml` places it),
+  and `Actuation.aligned`;
+- _displacementBased_ and _dynamicPopulationDisplacementBased_:
+  `it.unibo.collektive.entrypoint.EntrypointKt.displacementBasedEntrypoint`.
+  It uses `Positioning.leaderRelative` (a leader is elected with `boundedElection`,
+  and each robot accumulates the sensed displacements along the shortest path from it with `gradientCast`),
+  `ShapeTranslation.fromLeader` (the leader places the shape around itself and spreads it with `hopGradientCast`),
+  and `Actuation.aligned` (the leader, as reference, stays still);
+- _distanceBased_ and _dynamicPopulationDistanceBased_:
+  `it.unibo.collektive.entrypoint.EntrypointKt.distanceBasedEntrypoint`.
+  It uses `Positioning.anchorBased` (three anchors are elected across multiple hops,
+  and each robot trilaterates its position from DV-distance estimates),
+  `ShapeTranslation.fromLeader`,
+  and `Actuation.selfAligned` (each robot learns the rotation of its body frame from how its own commands move it).
 
-The logic is implemented || TODO
+The control logic is implemented by `latticeVelocity` in the `it.unibo.collektive.coverage` package:
+when a robot is outside the shape ($\phi > 0$) it follows the inward pull $-\nabla\phi$ (estimated by finite differences),
+plus the tangential component of its Voronoi vector;
+when it is inside ($\phi \le 0$) it moves towards the centroid of its local Voronoi cell,
+built only from the neighbor offsets and clipped to the shape.
+`AdaptiveStep` modulates the speed, shrinking the gain when the direction reverses (overshoot)
+and growing it back while it stays consistent.
+Since the Voronoi cell is recomputed at every round from the current neighbors,
+the swarm automatically re-spreads whenever robots join or leave.
+
+The dynamic scenarios also run two Alchemist global reactions:
+`SpawnNearNodes` adds `spawnCount` robots at `spawnTime`, near the existing ones,
+and `KillRandomNodes` removes random robots at `killTime` until `survivors` are left.
 
 ### Reproduce the experiment results
 
@@ -273,16 +441,24 @@ The logic is implemented || TODO
 
 For the current project status, result reproduction means:
 
-- running the batch simulations so that CSV estimations are exported under `data/`;
-- post-processing those CSV files with the Python scripts under `python/`;
+- running the batch simulations so that the metrics and the positions are exported as CSV files under `data/`;
+- post-processing those CSV files with the Python scripts under `python/` (launched by `process.py`);
 - optionally adapting the plotting scripts to the exact set of experiments you want to compare.
+
+The results in the paper use `32` seeds (`MAX_SEED=31`) for each configuration.
 
 #### Reproduce the experiments with containers (recommended)
 
 1. Install [Docker](https://www.docker.com/products/docker-desktop) and [docker-compose](https://docs.docker.com/compose/install/);
 2. Run `docker-compose up` in the root folder of the repository:
    this will build the Docker images and run the containers needed to run the experiments.
-3. From the `docker-compose.yml` file, you can see that four services are defined (`prepare`, `simulation`, `charts`, `finish`), and the data will be collected in the `data` folder.
+   The number of seeds can be set with `MAX_SEED`, e.g., `MAX_SEED=31 docker-compose up`.
+3. From the `docker-compose.yml` file, you can see that six services are defined:
+   `prepare` (creates the `data` and `charts` folders),
+   one simulation service for each main experiment (`dynamicPopulationPositionBased`, `dynamicPopulationDisplacementBased`, `dynamicPopulationDistanceBased`),
+   `charts` (generates the charts once the simulations are over),
+   and `finish` (fixes the permissions of the generated files).
+   The data will be collected in the `data` folder, and the charts in the `charts` folder.
    Note that the `volumes` field has to be updated to match your local environment.
    You may need to adjust the `volumes` paths to match your machine.
 
@@ -294,9 +470,16 @@ For the current project status, result reproduction means:
    The Version of Gradle used in this experiment can be found in the `gradle-wrapper.properties` file
    located in the `gradle/wrapper` folder.
 2. Install the version of Python indicated in `.python-version` (or use `pyenv`).
-3. Launch either:
-    - `./gradlew runAllBatch` on Linux, MacOS, or Windows if a bash-compatible shell is available;
-    - `gradlew.bat runAllBatch` on Windows cmd or Powershell;
+3. Launch the batches of the three main (dynamic-population) experiments, the only ones evaluated in the paper:
+    - `./run-batches.sh 31` on Linux, MacOS, or Windows if a bash-compatible shell is available,
+      which runs them one after the other with seeds `0..31` (without the argument, the default seeds `0..5` are used);
+    - or each one separately, e.g., `MAX_SEED=31 ./gradlew runDynamicPopulationPositionBasedBatch`
+      (and `runDynamicPopulationDisplacementBasedBatch`, `runDynamicPopulationDistanceBasedBatch`);
+    - on Windows cmd or Powershell, `gradlew.bat run<ExperimentName>Batch` for each of them, after setting `MAX_SEED`
+      as shown in "[Reproduce the experiments through Gradle](#reproduce-the-experiments-through-gradle)".
+
+   Note that `./gradlew runAllBatch` would also run in batch the fixed-population scenarios,
+   which are meant only for the graphical interface and are not part of the evaluation.
 4. Once the experiment is finished, the results will be available in the `data` folder,
    **if data extraction is properly configured in the YAML files**.
 
@@ -311,7 +494,10 @@ For the current project status, result reproduction means:
     ├── data/
     │   ├── <experiment-name>/
     │   ├── <experiment-name2>/
-    │   └── .../
+    │   ├── .../
+    │   └── positions/
+    │       ├── <experiment-name>/
+    │       └── .../
     ```
 3. Install the required Python packages by running:
     ```bash
@@ -326,5 +512,7 @@ For the current project status, result reproduction means:
     python process.py metrics         # or some of them: metrics, snapshots, gifs, fairness (M, S, G, F)
     python process.py --help          # filters (e.g. --where shape=star) and the other options
     ```
-5. The charts will be generated in the `charts` folder.
+5. The charts will be generated in the `charts` folder
+   (`charts/dynamic/` for the metrics over time, `charts/positions/` for snapshots, GIFs, and fairness maps).
+   See `python/README.md` for more details on each plotter.
 6. If you want to regenerate the charts, you can run the script again.
