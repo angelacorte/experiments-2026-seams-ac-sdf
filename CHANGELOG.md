@@ -1,3 +1,18 @@
+## [1.9.0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.8.1...1.9.0) (2026-10-21)
+
+### Features
+
+* add fast run scripts ([07273b6](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/07273b677a0de53fb2c4f38fa7af723a7c451a24))
+
+### Documentation
+
+* add images for readme ([17bfd1c](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/17bfd1cc551f96a6d1edade1c5c504b18a2fce48))
+* add images in readme and update anonymized repo ([9d96752](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/9d967526f945a32bcd761dff798ec15113690b80))
+
+### General maintenance
+
+* **release:** update gradle.properties .env versions to 1.8.1 [skip ci] ([5b334f8](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/5b334f84345c8bf16c01fa94d626c141e1c206fd))
+
 ## [1.8.1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.8.0...1.8.1) (2026-10-21)
 
 ### Bug Fixes
