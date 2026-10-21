@@ -1,3 +1,22 @@
+## [1.8.0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.7.1...1.8.0) (2026-10-21)
+
+### Features
+
+* update experiments with new settings ([ca210fc](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/ca210fc5eb0ec87ff333a294606f05fd73100564))
+
+### Dependency updates
+
+* **deps:** update plugin gitsemver to v7.3.0 ([711e2df](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/711e2df9281559147c840a9ef87e4144d42bc96a))
+* **deps:** update plugin multijvmtesting to v4.5.11 ([a592785](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/a592785aa2b66ebe22f96f08b0d7a43194831401))
+
+### Bug Fixes
+
+* cloud script now run parallel ([da6e5fe](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/da6e5fe22cd303fe68ca913a228687d7e93b9b43))
+
+### General maintenance
+
+* **release:** update gradle.properties .env versions to 1.7.1 [skip ci] ([94b872f](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/94b872fff798a0e0beac3f6dec25e82ef8a25f00))
+
 ## [1.7.1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.7.0...1.7.1) (2026-10-20)
 
 ### Dependency updates
