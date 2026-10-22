@@ -2,7 +2,7 @@
 
 This artifact is associated with the regular paper article submitted in the Main Track of the SEAMS 2026 conference.
 
-[Zenodo repository](TBD) - [![DOI](TBD)](TBD) > both currently anonimized for double-blind review.
+[Zenodo repository](TBD) - [[DOI]](TBD) > both currently anonimized for double-blind review.
 
 ### Authors
 
