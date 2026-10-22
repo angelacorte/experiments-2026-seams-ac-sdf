@@ -50,9 +50,9 @@ the swarm keeps adapting to robots joining or leaving and to topology changes wi
 We formalize the framework, implement it in [Collektive](https://github.com/Collektive/collektive),
 and evaluate it via simulation across formation and re-formation scenarios that vary shapes, positioning systems, and population size.
 
-![dynamic-displacement-based-star](images/dynamic-displacement-based-star.gif)
+![dynamic-displacement-based-hexagon](images/dynamic-displacement-based-hexagon.gif)
 
-*Displacement-based positioning on the star (seed 0): the swarm forms the shape,
+*Displacement-based positioning on the hexagon: the swarm forms the shape,
 re-spreads after 400 robots join at `t = 1000 s`, and re-forms it after the removal at `t = 2000 s` leaves 50 survivors.*
 
 ![framework](images/framework.png)
@@ -230,13 +230,13 @@ The main scenarios are:
     <th>Distance-based</th>
   </tr>
   <tr>
-    <td><img src="images/dynamic-position-based-star.gif" alt="position-based star"></td>
-    <td><img src="images/dynamic-displacement-based-star.gif" alt="displacement-based star"></td>
-    <td><img src="images/dynamic-distance-based-star.gif" alt="distance-based star"></td>
+    <td><img src="images/dynamic-position-based-hexagon.gif" alt="position-based hexagon"></td>
+    <td><img src="images/dynamic-displacement-based-hexagon.gif" alt="displacement-based hexagon"></td>
+    <td><img src="images/dynamic-distance-based-hexagon.gif" alt="distance-based hexagon"></td>
   </tr>
 </table>
 
-*The same star specification formed under the three positioning strategies (seed 0), through the join and removal events.*
+*The same hexagon specification formed under the three positioning strategies (seed 0), through the join and removal events.*
 
 The detailed instructions to reproduce the experiment are in the section
 "[Reproduce the entire experiment](#reproduce-the-entire-experiment)".
