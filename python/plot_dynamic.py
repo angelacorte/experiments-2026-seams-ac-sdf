@@ -199,8 +199,8 @@ def plot_paper_stack(data, metrics_list, shapes, palette, events, formats, stem:
                 ax.set_ylim(0.0, 1.005)
                 ax.set_yticks([0.0, 0.5, 0.8, 0.9, 1.0])
             elif metric == "motion":
-                ax.set_ylim(0.0, 0.34)
-                ax.set_yticks([0.0, 0.1, 0.2, 0.3])
+                ax.set_ylim(0.0, 1.05)
+                ax.set_yticks([0.0, 0.5, 1.0])
             if row_idx == 0:
                 ax.set_title(shape, pad=2.0, fontsize=8)
             if col_idx > 0:
@@ -373,6 +373,8 @@ def main() -> None:
     data = loader.load(use_cache=not args.no_cache)
     if data.empty:
         raise SystemExit(f"No data in {config.DATA_DIR}")
+    if "motion" in data.columns:
+        data["motion"] *= data["fill"]  # Exported in lattice spacings per time unit: back to meters per second
     metrics = [m for m in loader.metric_columns(data) if not args.metrics or m in args.metrics]
     available_shapes = set(data[config.FACET_VARIABLE].unique())
     defined = loader.defined_shapes()

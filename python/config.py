@@ -58,7 +58,7 @@ METRICS = {
     "psi6": (r"Hexagonal order $\psi_6$", False),
     "borderRatio": ("Border ratio", False),
     "fill": ("Lattice spacing fill", False),
-    "motion": ("Motion (fill/s)", False),
+    "motion": ("Mean speed (m/s)", False),
     "sdfMean": ("Mean neighbor SDF", False),
     "sdfVariance": ("Neighbor SDF variance", False),
     "sdfMeanVariance": ("SDF mean variance", False),
