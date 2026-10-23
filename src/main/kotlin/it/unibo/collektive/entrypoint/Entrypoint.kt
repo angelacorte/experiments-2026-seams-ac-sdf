@@ -3,6 +3,7 @@ package it.unibo.collektive.entrypoint
 import it.unibo.alchemist.collektive.device.CollektiveDevice
 import it.unibo.collektive.actuation.Actuation
 import it.unibo.collektive.aggregate.api.Aggregate
+import it.unibo.collektive.alchemist.device.BODY_FRAME_ACTIVE
 import it.unibo.collektive.alchemist.device.applyVelocity
 import it.unibo.collektive.alchemist.device.sensors.LocationSensor
 import it.unibo.collektive.alchemist.device.sensors.RelativePositionSensor
@@ -78,3 +79,39 @@ fun Aggregate<Int>.distanceBasedEntrypoint(device: CollektiveDevice<*>, formatio
         actuate = Actuation.selfAligned(),
     )
 }
+
+/**
+ * Shape formation that switches positioning at runtime: displacement-based up to time 500, distance-based up to
+ * 1000, position-based afterwards. The body frame (unknown heading) is active only in the distance-based phase, the
+ * only one that learns to steer without knowing it. Each round the device writes its positioning in the `placement`
+ * molecule (read by the exporters with placement `runtime`); in the position-based phase it also drops the roles of
+ * leader and anchor, which are meaningless there.
+ */
+fun Aggregate<Int>.runtimePositioningEntrypoint(
+    device: CollektiveDevice<*>,
+    formation: ShapeProperty<*>,
+    leaderRelative: RelativePositionSensor,
+    locationSensor: LocationSensor,
+) = with(device) {
+    val time = device.environment.simulation.time.toDouble()
+    val phase = when {
+        time <= 500.0 -> Phase(Positioning.leaderRelative(leaderRelative), ShapeTranslation.fromLeader(formation), Actuation.aligned, bodyFrame = false, placement = "leader")
+        time <= 1000.0 -> Phase(Positioning.anchorBased(), ShapeTranslation.fromLeader(formation), Actuation.selfAligned(), bodyFrame = true, placement = "anchors")
+        else -> Phase(Positioning.global(locationSensor), ShapeTranslation.global(formation), Actuation.aligned, bodyFrame = false, placement = "global")
+    }
+    device[BODY_FRAME_ACTIVE.name] = phase.bodyFrame
+    device["placement"] = phase.placement
+    if (phase.placement == "global") { // No leader nor anchors with global positions: clear the roles of the past phases
+        device["leader"] = false
+        device["anchor"] = "NONE"
+    }
+    swarmFormation(phase.positioning, phase.shape, actuate = phase.actuation)
+}
+
+private data class Phase(
+    val positioning: Positioning,
+    val shape: ShapeTranslation,
+    val actuation: Actuation,
+    val bodyFrame: Boolean,
+    val placement: String,
+)

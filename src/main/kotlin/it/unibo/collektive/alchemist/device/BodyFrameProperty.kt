@@ -2,6 +2,7 @@ package it.unibo.collektive.alchemist.device
 
 import it.unibo.alchemist.model.Node
 import it.unibo.alchemist.model.NodeProperty
+import it.unibo.alchemist.model.molecules.SimpleMolecule
 import it.unibo.collektive.geometry.SpeedControl2D
 import it.unibo.collektive.geometry.Vector2D
 import kotlin.math.PI
@@ -29,3 +30,11 @@ class BodyFrameProperty<T : Any>(override val node: Node<T>, private val randomG
         sin(heading) * velocity.x + cos(heading) * velocity.y,
     )
 }
+
+/** Molecule that switches the body frame on and off at runtime: missing or `true` means active. */
+val BODY_FRAME_ACTIVE = SimpleMolecule("bodyFrameActive")
+
+/** The [BodyFrameProperty] of this node, if it has one and it is active (see [BODY_FRAME_ACTIVE]). */
+val Node<*>.activeBodyFrame: BodyFrameProperty<*>?
+    get() = properties.filterIsInstance<BodyFrameProperty<*>>().firstOrNull()
+        ?.takeIf { !contains(BODY_FRAME_ACTIVE) || getConcentration(BODY_FRAME_ACTIVE) != false }

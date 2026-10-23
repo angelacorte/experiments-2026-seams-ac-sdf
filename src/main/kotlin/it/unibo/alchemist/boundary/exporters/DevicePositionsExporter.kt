@@ -28,7 +28,8 @@ import java.util.TimeZone
  *
  * The shape lies where the devices place it, by [placement], as in
  * [it.unibo.alchemist.boundary.extractors.FormationMetrics]: `global` (where `shapes.yml` puts it), `leader` (on the
- * leader) or `anchors` (on the centroid of the anchors, in their frame).
+ * leader), `anchors` (on the centroid of the anchors, in their frame) or `runtime` (the one of the positioning in use,
+ * which may change during the simulation: see `runtimePositioning.yml`).
  *
  * Like the CSVExporter, every run writes in [exportPath] the files named by [fileNameRoot] and the values of the
  * variables (e.g. `dynamicPositionBased_seed-0.0_shape-star.csv`), with the variables in the header:

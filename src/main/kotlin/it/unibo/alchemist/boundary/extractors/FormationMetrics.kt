@@ -38,7 +38,9 @@ private const val COVER_QUANTILE = 0.95 // The quantile of the gaps in cover95
  * - `leader`: its center on the true position of the leader, with the axes of the environment, in which the relative
  *   sensor measures (`relativeToLeader.yml`);
  * - `anchors`: its center on the centroid of the anchors, in the frame they fix, possibly turned and mirrored
- *   (`rangeOnly.yml`, see [TrueAnchorFrame]).
+ *   (`rangeOnly.yml`, see [TrueAnchorFrame]);
+ * - `runtime`: the one of the positioning the devices are using, from their `placement` molecule
+ *   (`runtimePositioning.yml`).
  * Until the leader or the anchors are elected, every column is NaN.
  */
 class FormationMetrics(private val placement: String) : AbstractDoubleExtractor() {

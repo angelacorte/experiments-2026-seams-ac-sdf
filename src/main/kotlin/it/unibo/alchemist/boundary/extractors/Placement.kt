@@ -19,9 +19,27 @@ private val SHAPE_CENTER = SimpleMolecule("shapeCenter")
 private val X_AXIS = SpeedControl2D(1.0, 0.0)
 private val Y_AXIS = SpeedControl2D(0.0, 1.0)
 
-/** Fails unless [placement] is one of those of [FormationMetrics]: `global`, `leader` or `anchors`. */
-internal fun requireKnownPlacement(placement: String) = require(placement in setOf("global", "leader", "anchors")) {
-    "Unknown placement $placement: global, leader or anchors"
+private val PLACEMENT = SimpleMolecule("placement")
+
+/** Fails unless [placement] is one of those of [FormationMetrics]: `global`, `leader`, `anchors` or `runtime`. */
+internal fun requireKnownPlacement(placement: String) =
+    require(placement in setOf("global", "leader", "anchors", "runtime")) {
+        "Unknown placement $placement: global, leader, anchors or runtime"
+    }
+
+/**
+ * The placement actually in use: [placement] itself, or, if it is `runtime`, the one the devices write in their
+ * `placement` molecule (the most common one: right after a switch, some devices may not have run yet), null until any
+ * device writes it.
+ */
+internal fun <T> resolvedPlacement(environment: Environment<T, *>, placement: String): String? = when (placement) {
+    "runtime" -> environment.nodes
+        .mapNotNull { if (PLACEMENT in it) it.getConcentration(PLACEMENT) as? String else null }
+        .groupingBy { it }
+        .eachCount()
+        .maxByOrNull { it.value }
+        ?.key
+    else -> placement
 }
 
 /**
@@ -43,7 +61,8 @@ private fun <T> holderIn(environment: Environment<T, *>, placement: String): Nod
  * the simulation), or the one of its [ShapeProperty] when missing; without global positions, the devices place the
  * point in its `shapeCenter` molecule (the center of the shape when missing) on the leader or on the anchors' centroid.
  */
-internal fun <T> shapeIn(environment: Environment<T, *>, placement: String): Pair<TargetShape, Placement>? {
+internal fun <T> shapeIn(environment: Environment<T, *>, runtimePlacement: String): Pair<TargetShape, Placement>? {
+    val placement = resolvedPlacement(environment, runtimePlacement) ?: return null
     val holder = holderIn(environment, placement)
     val property = environment.nodes
         .firstNotNullOfOrNull { node -> node.properties.filterIsInstance<ShapeProperty<*>>().firstOrNull() }
@@ -60,7 +79,7 @@ internal fun <T> shapeIn(environment: Environment<T, *>, placement: String): Pai
  * [shapeIn]), or the one of its [ShapeProperty] when missing.
  */
 internal fun <T> shapeNameIn(environment: Environment<T, *>, placement: String): String? =
-    holderIn(environment, placement)?.getConcentration(SHAPE) as? String
+    resolvedPlacement(environment, placement)?.let { holderIn(environment, it) }?.getConcentration(SHAPE) as? String
         ?: environment.nodes.firstNotNullOfOrNull { node ->
             node.properties.filterIsInstance<ShapeProperty<*>>().firstOrNull()
         }?.name

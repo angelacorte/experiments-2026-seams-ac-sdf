@@ -6,7 +6,7 @@ import it.unibo.alchemist.model.Environment
 import it.unibo.alchemist.model.Node
 import it.unibo.alchemist.model.Position2D
 import it.unibo.alchemist.model.molecules.SimpleMolecule
-import it.unibo.collektive.alchemist.device.BodyFrameProperty
+import it.unibo.collektive.alchemist.device.activeBodyFrame
 import it.unibo.collektive.geometry.Vector2D
 import java.awt.Color
 import java.awt.Graphics2D
@@ -31,7 +31,7 @@ class DrawActuation : Effect {
         if (node.getConcentration(LEADER) == true) return // The anchors stay still
         val frame = TrueAnchorFrame.of(environment)
         val ideal = (node.getConcentration(CONTROL) as? Vector2D)?.let { frame?.toEnvironment(it) }
-        val body = node.properties.filterIsInstance<BodyFrameProperty<*>>().firstOrNull()
+        val body = node.activeBodyFrame
         val applied = (node.getConcentration(VELOCITY) as? Vector2D)?.let { body?.toEnvironment(it) ?: it }
         val maxSpeed = (node.getConcentration(MAX_SPEED) as? Number)?.toDouble() ?: 1.0
         fun Vector2D.length() = LENGTH * min(norm, maxSpeed) / maxSpeed
