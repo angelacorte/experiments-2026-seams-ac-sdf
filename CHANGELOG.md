@@ -1,3 +1,16 @@
+## [1.9.1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.9.0...1.9.1) (2026-10-23)
+
+### Bug Fixes
+
+* compress readme gifs ([f41355d](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/f41355da954761b606befb6f2cb92ce62706af07))
+* remove broken doi image ([772707a](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/772707a61e14a9cdb3a6f39f584e3c8fea086f83))
+* replace gifs ([95844a1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/95844a175c4bed1b0c595f66d59b2356cc52317e))
+* update default shape ([2644c32](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/2644c3244f1054d3e40417507c1ac5ff532bc47e))
+
+### General maintenance
+
+* **release:** update gradle.properties .env versions to 1.9.0 [skip ci] ([e2aea2c](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/e2aea2c1715c2f0743919bf88aa962f1b285809f))
+
 ## [1.9.0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.8.1...1.9.0) (2026-10-21)
 
 ### Features
