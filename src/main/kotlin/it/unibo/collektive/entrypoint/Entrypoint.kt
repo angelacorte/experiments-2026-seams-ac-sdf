@@ -81,8 +81,8 @@ fun Aggregate<Int>.distanceBasedEntrypoint(device: CollektiveDevice<*>, formatio
 }
 
 /**
- * Shape formation that switches positioning at runtime: displacement-based up to time 500, distance-based up to
- * 1000, position-based afterwards. The body frame (unknown heading) is active only in the distance-based phase, the
+ * Shape formation that switches positioning at runtime: displacement-based up to time 600, distance-based up to
+ * 1200, position-based afterwards. The body frame (unknown heading) is active only in the distance-based phase, the
  * only one that learns to steer without knowing it. Each round the device writes its positioning in the `placement`
  * molecule (read by the exporters with placement `runtime`); in the position-based phase it also drops the roles of
  * leader and anchor, which are meaningless there.
@@ -94,10 +94,12 @@ fun Aggregate<Int>.runtimePositioningEntrypoint(
     locationSensor: LocationSensor,
 ) = with(device) {
     val time = device.environment.simulation.time.toDouble()
+    val shape = if ((time / 300.0).toInt() % 2 == 0) "circle" else "star" // The shape alternates every 300
+    device["shape"] = shape // Read by the leader (fromLeader) and by the exporters
     val phase = when {
-        time <= 500.0 -> Phase(Positioning.leaderRelative(leaderRelative), ShapeTranslation.fromLeader(formation), Actuation.aligned, bodyFrame = false, placement = "leader")
-        time <= 1000.0 -> Phase(Positioning.anchorBased(), ShapeTranslation.fromLeader(formation), Actuation.selfAligned(), bodyFrame = true, placement = "anchors")
-        else -> Phase(Positioning.global(locationSensor), ShapeTranslation.global(formation), Actuation.aligned, bodyFrame = false, placement = "global")
+        time < 600.0 -> Phase(Positioning.leaderRelative(leaderRelative), ShapeTranslation.fromLeader(formation), Actuation.aligned, bodyFrame = false, placement = "leader")
+        time < 1200.0 -> Phase(Positioning.anchorBased(), ShapeTranslation.fromLeader(formation), Actuation.selfAligned(), bodyFrame = true, placement = "anchors")
+        else -> Phase(Positioning.global(locationSensor), ShapeTranslation.global(formation.target(shape).sdf), Actuation.aligned, bodyFrame = false, placement = "global")
     }
     device[BODY_FRAME_ACTIVE.name] = phase.bodyFrame
     device["placement"] = phase.placement

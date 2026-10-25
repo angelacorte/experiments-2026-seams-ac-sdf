@@ -29,6 +29,7 @@ python process.py --help                  # all the options
 | `snapshots` (S) | `plot_positions_snapshots.py` | `data/positions/<folder>/` | `charts/positions/` |
 | `gifs` (G) | `plot_positions_gif.py` | `data/positions/<folder>/` | `charts/positions/` |
 | `fairness` (F) | `plot_positions_fairness.py` | `data/positions/<folder>/` | `charts/positions/` |
+| `runtime` (R) | `plot_runtime.py` | `data/runtimePositioning/` | `charts/runtime/` |
 
 ### One simulation
 
@@ -120,6 +121,20 @@ Charts, in a `pdf/` and a `png/` subfolder of each folder:
 ```bash
 python python/plot_dynamic.py --metrics jain psi6 --shapes star ring --kind grid
 ```
+
+## Runtime positioning: `plot_runtime.py`
+
+The same metrics as `plot_dynamic.py` for `runtimePositioning.yml`, where the devices switch positioning at runtime
+(displacement-based up to t = 600, distance-based up to 1200, position-based afterwards) and the shape alternates
+between circle and star every 300 (see `runtimePositioningEntrypoint`). One line, the mean over the seeds with a
+band of ±1 standard deviation; dashed lines mark the switches of positioning and the star phases are shaded.
+
+- `charts/runtime/<fmt>/<metric>.<fmt>`: one metric;
+- `charts/runtime/<fmt>/overview.<fmt>`: a panel per metric;
+- `charts/runtime/summary.csv`: mean, standard deviation and number of seeds of every metric, by time.
+
+The snapshots, the GIFs and the fairness charts read `data/positions/runtimePositioning` like the other folders
+(`--scenario runtimePositioning`).
 
 ## Device positions: `plot_positions_snapshots.py` and `plot_positions_gif.py`
 

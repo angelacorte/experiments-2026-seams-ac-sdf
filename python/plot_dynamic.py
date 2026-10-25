@@ -37,6 +37,7 @@ KILL_STYLE = ":"
 TEXT_WIDTH = 7.0  # IEEEtran two-column \textwidth in inches (504 pt)
 COLUMN_WIDTH = 3.49  # IEEEtran single-column \columnwidth in inches (252 pt)
 UNIT_METRICS = {"inside", "jain", "psi6"}  # Metrics bounded in [0, 1]
+PERCENT_METRICS = {"covered"}  # Metrics bounded in [0, 100]
 
 
 def apply_paper_style() -> None:
@@ -86,9 +87,9 @@ def event_handles(events: dict) -> list[Line2D]:
     grown = events["nodes"] + events["spawnCount"]
     return [
         Line2D([], [], color=EVENT_COLOR, ls=SPAWN_STYLE, lw=0.9,
-               label=f"t={events['spawnTime']:g}: +{events['spawnCount']} ({events['nodes']}→{grown})"),
+               label=f"t={events['spawnTime']:g}: {events['nodes']}→{grown}"),
         Line2D([], [], color=EVENT_COLOR, ls=KILL_STYLE, lw=1.1,
-               label=f"t={events['killTime']:g}: −{grown - events['survivors']} ({grown}→{events['survivors']})"),
+               label=f"t={events['killTime']:g}: {grown}→{events['survivors']}"),
     ]
 
 
@@ -108,6 +109,35 @@ def scenario_handles(data: pd.DataFrame, palette: dict) -> list[Line2D]:
     return [Line2D([], [], color=palette[label], lw=1.6, label=label) for label in data["series"].cat.categories]
 
 
+def apply_comp_log_scale(ax, top: float = 1.0) -> None:
+    """Complementary-log y-scale expanding values near `top` (1.0 or 100.0)."""
+    import numpy as np
+
+    eps = 0.01 * top
+
+    def comp_log_forward(y):
+        y = np.asarray(y, dtype=float)
+        return -np.log10(np.clip(top + eps - y, 1e-6 * top, None))
+
+    def comp_log_inverse(z):
+        z = np.asarray(z, dtype=float)
+        return top + eps - np.power(10.0, -z)
+
+    ax.set_yscale("function", functions=(comp_log_forward, comp_log_inverse))
+    ax.set_ylim(0.0, top * 1.005)
+    if top == 100.0:
+        ax.set_yticks([0, 50, 80, 90, 100])
+    else:
+        ax.set_yticks([0.0, 0.5, 0.8, 0.9, 1.0])
+
+
+def apply_sqrt_scale(ax) -> None:
+    """Square-root y-scale expanding values near 0 (e.g., residual motion)."""
+    import numpy as np
+
+    ax.set_yscale("function", functions=(lambda y: np.sqrt(np.clip(y, 0.0, None)), np.square))
+
+
 def draw_metric(ax, frame: pd.DataFrame, metric: str, palette: dict, events: dict, annotate: bool) -> None:
     frame = frame.dropna(subset=[metric])
     if not frame.empty:
@@ -119,6 +149,8 @@ def draw_metric(ax, frame: pd.DataFrame, metric: str, palette: dict, events: dic
     elif metric in UNIT_METRICS:
         ax.set_ylim(0.0, 1.03)
         ax.set_yticks([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
+    elif metric in PERCENT_METRICS:
+        apply_comp_log_scale(ax, top=100.0)
     max_t = (frame[config.TIME_COLUMN].max() if not frame.empty else
              events["killTime"] + events["killTime"] - events["spawnTime"])
     ax.set_xlim(0, max_t)
@@ -174,35 +206,26 @@ def plot_grid(data, metric, shapes, palette, events, formats) -> None:
 
 def plot_paper_stack(data, metrics_list, shapes, palette, events, formats, stem: str) -> None:
     """Compact multi-row x 5-column strip for figure* in the paper, sharing X-axis and a single bottom legend."""
-    import numpy as np
-
-    eps = 0.02
-
-    def comp_log_forward(y):
-        y = np.asarray(y, dtype=float)
-        return -np.log10(np.clip(1.0 + eps - y, 1e-6, None))
-
-    def comp_log_inverse(z):
-        z = np.asarray(z, dtype=float)
-        return 1.0 + eps - np.power(10.0, -z)
-
     columns = len(shapes)
     rows = len(metrics_list)
-    fig_height = 0.92 * rows + 0.34
+    fig_height = 0.8 * rows + 0.34
     fig, axes = plt.subplots(rows, columns, figsize=(TEXT_WIDTH, fig_height), sharex=True, sharey="row", squeeze=False)
     for row_idx, metric in enumerate(metrics_list):
         for col_idx, shape in enumerate(shapes):
             ax = axes[row_idx, col_idx]
             draw_metric(ax, data[data[config.FACET_VARIABLE] == shape], metric, palette, events, annotate=False)
             if metric in ("jain", "inside"):
-                ax.set_yscale("function", functions=(comp_log_forward, comp_log_inverse))
-                ax.set_ylim(0.0, 1.005)
-                ax.set_yticks([0.0, 0.5, 0.8, 0.9, 1.0])
+                apply_comp_log_scale(ax, top=1.0)
+                ax.set_yticks([0.0, 0.9, 1.0])  # Fewer ticks, as they crowd near 0 in short rows
+            elif metric in PERCENT_METRICS:
+                apply_comp_log_scale(ax, top=100.0)
             elif metric == "motion":
+                apply_sqrt_scale(ax)
                 ax.set_ylim(0.0, 1.05)
-                ax.set_yticks([0.0, 0.5, 1.0])
+                ax.set_yticks([0.0, 0.1, 0.5, 1.0])
             if row_idx == 0:
                 ax.set_title(shape, pad=2.0, fontsize=8)
+            ax.set_ylabel({"jain": r"$J(t)$", "inside": r"$I(t)$", "motion": r"$\bar{v}(t)$ (m/s)"}.get(metric, ax.get_ylabel()))
             if col_idx > 0:
                 ax.set_ylabel("")
                 ax.tick_params(labelleft=False)
@@ -210,9 +233,12 @@ def plot_paper_stack(data, metrics_list, shapes, palette, events, formats, stem:
                 ax.set_xlabel("")
                 ax.tick_params(labelbottom=False)
     handles = scenario_handles(data, palette) + event_handles(events)
-    fig.subplots_adjust(left=0.055, right=0.99, top=0.91, bottom=0.18, wspace=0.14, hspace=0.16)
+    bottom = 0.56 / fig_height  # Margins in inches, so that they do not shrink with the rows
+    fig.subplots_adjust(left=0.055, right=0.99, top=1 - 0.28 / fig_height, bottom=bottom, wspace=0.14, hspace=0.16)
+    # Legend a fixed 0.25 in below the axes (right under the x labels), whatever the number of rows
     fig.legend(handles=handles, loc="upper center", ncol=len(handles), fontsize=6.8, frameon=False,
-               bbox_to_anchor=(0.52, 0.04), handlelength=1.25, handletextpad=0.3, columnspacing=0.75)
+               bbox_to_anchor=(0.52, bottom - 0.25 / fig_height), handlelength=1.25, handletextpad=0.3,
+               columnspacing=0.75)
     paper_dir = config.ROOT / "charts" / "paper"
     paper_dir.mkdir(parents=True, exist_ok=True)
     for fmt in formats:
@@ -232,7 +258,7 @@ def plot_paper_summary_bars(data: pd.DataFrame, shapes: list[str], palette: dict
     width = 0.80 / n_series
 
     fig = plt.figure(figsize=(COLUMN_WIDTH, 1.28))
-    gs = fig.add_gridspec(1, 3, left=0.09, right=0.995, top=0.85, bottom=0.28, wspace=0.25)
+    gs = fig.add_gridspec(1, 3, left=0.09, right=0.995, top=0.85, bottom=0.30, wspace=0.25)
     ax_j = fig.add_subplot(gs[0, 0])
     gs_t = gs[0, 1:].subgridspec(1, 2, wspace=0.08)
     ax_t0 = fig.add_subplot(gs_t[0, 0])
@@ -323,7 +349,7 @@ def plot_paper_summary_bars(data: pd.DataFrame, shapes: list[str], palette: dict
     }
     for handle in handles:
         handle.set_label(compact_labels.get(handle.get_label(), handle.get_label()))
-    fig.legend(handles=handles, loc="lower center", ncol=len(handles), fontsize=6.0, frameon=False,
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles), fontsize=7.0, frameon=False,
                bbox_to_anchor=(0.52, 0.005), handlelength=0.8, handletextpad=0.25, columnspacing=0.55)
     paper_dir = config.ROOT / "charts" / "paper"
     paper_dir.mkdir(parents=True, exist_ok=True)

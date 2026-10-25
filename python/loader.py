@@ -6,6 +6,7 @@ size, so that only new or changed files are parsed again, and the files that dis
 
 from __future__ import annotations
 
+from concurrent.futures import ProcessPoolExecutor
 import pickle
 import re
 from pathlib import Path
@@ -16,15 +17,114 @@ import yaml
 
 import config
 
-CACHE_VERSION = 1  # Bump when parse_file changes
+CACHE_VERSION = 3  # Bump when parse_file changes
 _CACHE_FILE = config.CACHE_DIR / "parsed.pkl"
 _VARIABLE = re.compile(r"(?P<name>[A-Za-z._-]+) = (?P<value>[^,]*),?")
 _FLOAT = re.compile(r"^[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?$")
+_RASTER_CACHE: dict[Path, tuple] = {}
 
 
 def _typed(value: str):
     value = value.strip()
     return float(value) if _FLOAT.match(value) else value
+
+
+def _shape_raster(path: Path) -> tuple | None:
+    """(u0, v0, step, rows, cols, area, inside_flat, offset_cache) for a shape raster CSV."""
+    if path in _RASTER_CACHE:
+        return _RASTER_CACHE[path]
+    if not path.exists():
+        return None
+    meta = {}
+    with open(path) as file:
+        for line in file:
+            if not line.startswith("#"):
+                break
+            meta.update({m["name"]: m["value"].strip() for m in _VARIABLE.finditer(line[1:])})
+    values = np.loadtxt(path, comments="#", ndmin=2)
+    step = float(meta["step"])
+    u0 = float(meta["xmin"])
+    v0 = float(meta["ymin"])
+    inside = values <= 0
+    n_inside = int(inside.sum())
+    rows, cols = values.shape
+    area = n_inside * step * step
+    inside_flat = np.flatnonzero(inside)
+    entry = (u0, v0, step, rows, cols, area, inside_flat, {})
+    _RASTER_CACHE[path] = entry
+    return entry
+
+
+def _compute_covered(metric_path: Path, times: np.ndarray) -> pd.Series:
+    """Percentage (0..100) of the placed shape within r(N) = fill(N) / sqrt(2) (the covering radius of a square lattice
+    of spacing fill(N): the hexagonal one, fill(N) / sqrt(3), is reached only by a perfect hexagonal tiling of the shape)
+    of at least one active device, where fill(N) = sqrt(2 * |Omega| / (sqrt(3) * N)) depends on the active robot count N."""
+    scenario = metric_path.parent.name
+    pos_dir = config.DATA_DIR / "positions" / scenario
+    pos_path = pos_dir / metric_path.name
+    pl_path = pos_dir / f"{metric_path.stem}_placement.csv"
+    if not pos_path.exists() or not pl_path.exists():
+        return pd.Series(np.nan, index=times)
+    pl_cols = ["time", "shape", "ox", "oy", "ax", "ay", "bx", "by"]
+    pl = pd.read_csv(pl_path, sep=" ", comment="#", header=None, names=pl_cols, na_values=["NaN"])
+    if pl.empty:
+        return pd.Series(np.nan, index=times)
+    # Snap times to the export grid (interval is 2.0s in positions, metric times are multiples of EXPORT_INTERVAL=10.0s)
+    pl["time"] = (pl["time"] / 2.0).round() * 2.0
+    target_times = set(times)
+    pl = pl[pl["time"].isin(target_times)].drop_duplicates("time", keep="first").set_index("time")
+    if pl.empty:
+        return pd.Series(np.nan, index=times)
+    dev = pd.read_csv(
+        pos_path, sep=" ", comment="#", header=None, usecols=[0, 1, 2, 3],
+        names=["time", "id", "x", "y"], dtype=np.float32, na_values=["NaN"],
+    )
+    if dev.empty:
+        return pd.Series(np.nan, index=times)
+    dev["time"] = (dev["time"] / 2.0).round() * 2.0
+    dev = dev[dev["time"].isin(target_times)].drop_duplicates(["time", "id"], keep="first")
+    out: dict[float, float] = {}
+    for t, grp in dev.groupby("time", sort=False):
+        if t not in pl.index:
+            continue
+        where = pl.loc[t]
+        if pd.isna(where["ox"]):
+            continue
+        raster = _shape_raster(pos_dir / "shapes" / f"{where['shape']}.csv")
+        if raster is None:
+            continue
+        u0, v0, step, rows, cols, area, inside_flat, offset_cache = raster
+        dx = grp["x"].to_numpy() - float(where["ox"])
+        dy = grp["y"].to_numpy() - float(where["oy"])
+        u = dx * float(where["ax"]) + dy * float(where["ay"])
+        v = dx * float(where["bx"]) + dy * float(where["by"])
+        n_dev = len(u)
+        if n_dev == 0:
+            continue
+        if n_dev not in offset_cache:
+            # Hexagonal lattice spacing fill(N) = sqrt(2 * area / (sqrt(3) * N)), radius r(N) = fill(N) / sqrt(2)
+            fill2 = 2.0 * area / (np.sqrt(3.0) * n_dev)
+            rad_step = np.sqrt(fill2 / 2.0) / step
+            r_pix = int(np.ceil(rad_step + 0.5))
+            grid = np.arange(-r_pix, r_pix + 1)
+            dr, dc = np.meshgrid(grid, grid, indexing="ij")
+            keep = (np.maximum(np.abs(dr) - 0.5, 0) ** 2 + np.maximum(np.abs(dc) - 0.5, 0) ** 2) <= rad_step ** 2
+            offset_cache[n_dev] = (dr[keep], dc[keep], rad_step ** 2)
+        dr, dc, rad_step2 = offset_cache[n_dev]
+        cu = (u - u0) / step
+        cv = (v - v0) / step
+        ci = np.rint(cu).astype(np.int32)
+        ri = np.rint(cv).astype(np.int32)
+        fc = cu - ci
+        fr = cv - ri
+        mask = ((dr[None, :] - fr[:, None]) ** 2 + (dc[None, :] - fc[:, None]) ** 2) <= rad_step2
+        rr = ri[:, None] + dr[None, :]
+        cc = ci[:, None] + dc[None, :]
+        valid = mask & (rr >= 0) & (rr < rows) & (cc >= 0) & (cc < cols)
+        covered = np.zeros(rows * cols, dtype=bool)
+        covered[rr[valid] * cols + cc[valid]] = True
+        out[float(t)] = float(covered[inside_flat].mean() * 100.0)
+    return pd.Series([out.get(float(t), np.nan) for t in times], index=times)
 
 
 def parse_file(path: Path) -> pd.DataFrame:
@@ -48,7 +148,10 @@ def parse_file(path: Path) -> pd.DataFrame:
     frame = pd.DataFrame(np.array(rows, dtype=float), columns=columns)
     # Snap the time on the export grid (it carries a small offset that differs between runs), keep the first sample
     frame[config.TIME_COLUMN] = (frame[config.TIME_COLUMN] / config.EXPORT_INTERVAL).round() * config.EXPORT_INTERVAL
-    frame = frame.drop_duplicates(config.TIME_COLUMN, keep="first")
+    frame = frame.drop_duplicates(config.TIME_COLUMN, keep="first").reset_index(drop=True)
+    if "covered" not in frame.columns:
+        cov = _compute_covered(path, frame[config.TIME_COLUMN].to_numpy())
+        frame["covered"] = cov.to_numpy()
     if not variables:  # Fall back on the file name: <root>_seed-0.0_shape-star.csv
         for key, value in re.findall(r"_([A-Za-z]+)-([^_]+?)(?=_|\.csv$)", path.name):
             variables[key] = _typed(value)
@@ -75,7 +178,8 @@ def load(scenarios: dict[str, str] | None = None, use_cache: bool = True, verbos
     scenarios = scenarios or config.SCENARIOS
     cache = _load_cache() if use_cache else {"version": CACHE_VERSION, "files": {}}
     entries = cache["files"]
-    seen, parsed, frames = set(), 0, []
+    seen, frames = set(), []
+    items, to_parse = [], []
     for scenario, label in scenarios.items():
         folder = config.DATA_DIR / scenario
         if not folder.is_dir():
@@ -89,11 +193,22 @@ def load(scenarios: dict[str, str] | None = None, use_cache: bool = True, verbos
             seen.add(key)
             entry = entries.get(key)
             if entry is None or entry[0] != signature:
-                entry = entries[key] = (signature, parse_file(path))
-                parsed += 1
-            frame = entry[1]
-            if not frame.empty:
-                frames.append(frame.assign(scenario=scenario, label=label, file=key, mtime=signature[0]))
+                to_parse.append((key, signature, path))
+            items.append((scenario, label, key, signature))
+    if to_parse:
+        paths = [path for _, _, path in to_parse]
+        if len(paths) > 4:
+            with ProcessPoolExecutor() as executor:
+                parsed_frames = list(executor.map(parse_file, paths))
+        else:
+            parsed_frames = [parse_file(p) for p in paths]
+        for (key, signature, _), frame in zip(to_parse, parsed_frames):
+            entries[key] = (signature, frame)
+    parsed = len(to_parse)
+    for scenario, label, key, signature in items:
+        frame = entries[key][1]
+        if not frame.empty:
+            frames.append(frame.assign(scenario=scenario, label=label, file=key, mtime=signature[0]))
     removed = set(entries) - seen
     for key in removed:
         del entries[key]

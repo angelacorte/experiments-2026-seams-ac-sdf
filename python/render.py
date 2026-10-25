@@ -97,7 +97,9 @@ def draw_frame(
     ax.set_aspect("equal", adjustable="box")
     ax.grid(True, color="#ececec", linewidth=0.6, zorder=-1)
     ax.set_axisbelow(True)
-    ax.set_title(f"t = {t:g} · {len(frame)} devices{event_note(t, events)}", fontsize=10)
+    where = run.placement_at(t) if run.placements["shape"].nunique() > 1 else None  # Only when the shape changes
+    shape_note = f" · {where['shape']}" if where is not None else ""
+    ax.set_title(f"t = {t:g} · {len(frame)} devices{shape_note}{event_note(t, events)}", fontsize=10)
     if legend:
         ax.legend(handles=legend_handles(run, show_shape), loc="upper center", bbox_to_anchor=(0.5, -0.07),
                   ncol=2, fontsize=8, frameon=False)

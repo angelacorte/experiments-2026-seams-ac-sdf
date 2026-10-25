@@ -44,7 +44,7 @@ def style_for_width(width: float) -> dict[str, float | int]:
     """Scale visual parameters so half-column and full-column figures are both crisp and legible at 1:1 print scale."""
     half_col = width <= 2.2
     return {
-        "legend_font": 6.4 if half_col else 8.0,
+        "legend_font": 7.5 if half_col else 8.0,
         "dot": 1.5 if half_col else 5.0,
         "hollow_lw": 0.38 if half_col else 0.5,
         "contour_lw": 0.5 if half_col else 0.6,
@@ -124,17 +124,18 @@ def draw(
     ax.contour(x, y, values, levels=[0.0], colors=[pos.SHAPE_EDGE], linewidths=style["contour_lw"], zorder=3)
     dot_scale = 0.45 if len(frame) >= 300 else 1.0
     ax.scatter(xy[in_shape, 0], xy[in_shape, 1], color=DEVICE_COLOR, s=style["dot"] * dot_scale, linewidths=0, zorder=4)
-    ax.scatter(xy[~in_shape, 0], xy[~in_shape, 1], facecolors="none", edgecolors=DEVICE_COLOR,
-               s=style["dot"] * dot_scale, linewidths=style["hollow_lw"], zorder=4)
+    ax.scatter(xy[~in_shape, 0], xy[~in_shape, 1], marker="x", color=DEVICE_COLOR,  # A cross: more visible than a ring
+               s=style["dot"] * dot_scale * 3, linewidths=style["hollow_lw"] * 1.5, zorder=4)
     if show_roles:
+        role_scale = style.get("role_scale", 1.0)
         leaders = frame[(frame["leader"] == 1) & (frame["anchor"] == 0)]
         anchors = frame[frame["anchor"] > 0]
         if not leaders.empty:
             ax.scatter(leaders["x"], leaders["y"], marker="*", color="#f5b700", edgecolors="#151515",
-                       s=28, linewidths=0.5, zorder=6)
+                       s=28 * role_scale, linewidths=0.5, zorder=6)
         if not anchors.empty:
             ax.scatter(anchors["x"], anchors["y"], marker="D", color="#f5b700", edgecolors="#151515",
-                       s=14, linewidths=0.5, zorder=6)
+                       s=14 * role_scale, linewidths=0.5, zorder=6)
     x0, x1, y0, y1 = limits
     ax.set_xlim(x0, x1)
     ax.set_ylim(y0, y1)
@@ -174,6 +175,7 @@ def main() -> None:
     legend(args, style, fig_height)
     regimes_comparison(args)
     adaptation_sequence(args)
+    runtime_sequence(args)
 
 
 def regimes_comparison(args: argparse.Namespace) -> None:
@@ -200,7 +202,7 @@ def regimes_comparison(args: argparse.Namespace) -> None:
             time = events["spawnTime"] - config.EXPORT_INTERVAL
             draw(ax, run, time, view_at(run, time, pad=0.56), style, show_roles=True)
             if row_idx == 0:
-                ax.set_title(label, fontsize=7.0, pad=2)
+                ax.set_title(label, fontsize=7.5, pad=2)
     handles = [
         Line2D([], [], marker="*", ls="none", markerfacecolor="#f5b700", markeredgecolor="#151515",
                markersize=6.5, label="elected leader"),
@@ -208,10 +210,9 @@ def regimes_comparison(args: argparse.Namespace) -> None:
                markersize=4.5, label="elected anchors ($A_1$–$A_3$)"),
         Line2D([], [], marker="o", ls="none", markerfacecolor=DEVICE_COLOR, markeredgecolor=DEVICE_COLOR,
                markersize=3.5, label="inside"),
-        Line2D([], [], marker="o", ls="none", markerfacecolor="none", markeredgecolor=DEVICE_COLOR,
-               markeredgewidth=0.6, markersize=3.5, label="outside"),
+        Line2D([], [], marker="x", ls="none", color=DEVICE_COLOR, markeredgewidth=0.8, markersize=3.8, label="outside"),
     ]
-    fig.legend(handles=handles, loc="outside lower center", ncol=4, fontsize=6.5, frameon=False,
+    fig.legend(handles=handles, loc="outside lower center", ncol=4, fontsize=7.5, frameon=False,
                handletextpad=0.25, columnspacing=0.9)
     save(fig, "voronoi_regimes", args)
 
@@ -251,8 +252,42 @@ def adaptation_sequence(args: argparse.Namespace) -> None:
         else:
             limits = view_at(run, t, pad=0.55)
         draw(ax, run, t, limits, style, show_roles=True, prev_outline=prev_outline)
-        ax.set_title(title, fontsize=6.5, pad=1.5)
+        ax.set_title(title, fontsize=7.5, pad=1.5)
     save(fig, "voronoi_adaptation", args)
+
+
+def runtime_sequence(args: argparse.Namespace) -> None:
+    """Six phases of runtime positioning and shape switching (seed 0 of runtimePositioning):
+    Displacement (circle -> star), Distance (circle -> star), and Position (circle -> star)."""
+    selected = pos.select_runs(["runtimePositioning"], {}, all_seeds=False)
+    if not selected:
+        return
+    run = pos.load_run(*selected[0])
+    style = style_for_width(HALF_COLUMN_WIDTH)
+    style["dot"] = 2.0
+    style["role_scale"] = 0.75
+    phases = [
+        (290.0, "290 s"),
+        (590.0, "590 s"),
+        (890.0, "890 s"),
+        (1190.0, "1190 s"),
+        (1490.0, "1490 s"),
+        (1790.0, "1790 s"),
+    ]
+    # One row: the circle and star phases of each positioning strategy side by side, the time below each panel
+    fig, axes = plt.subplots(1, len(phases), figsize=(FULL_COLUMN_WIDTH, 0.9))
+    fig.subplots_adjust(left=0.005, right=0.995, top=0.8, bottom=0.17, wspace=0.12)
+    for ax, (t, label) in zip(axes, phases):
+        draw(ax, run, t, view_at(run, t, pad=0.55), style, show_roles=True)
+        ax.text(0.5, -0.04, label, transform=ax.transAxes, ha="center", va="top", fontsize=7.0)
+    for c, title in enumerate(["(a) Displacement", "(b) Distance", "(c) Position"]):
+        left, right = axes[2 * c].get_position(), axes[2 * c + 1].get_position()
+        fig.text((left.x0 + right.x1) / 2, 0.98, title, ha="center", va="top", fontsize=7.5)
+    for sep_after in (1, 3):
+        x_sep = (axes[sep_after].get_position().x1 + axes[sep_after + 1].get_position().x0) / 2
+        fig.add_artist(Line2D([x_sep, x_sep], [0.03, 0.95], transform=fig.transFigure,
+                              color="#888888", ls="--", lw=0.6))
+    save(fig, "voronoi_runtime", args)
 
 
 def legend(args: argparse.Namespace, style: dict, panel_height: float) -> None:
@@ -260,7 +295,7 @@ def legend(args: argparse.Namespace, style: dict, panel_height: float) -> None:
     half_col = args.width <= 2.2
     height = panel_height if half_col else 0.38
     fig = plt.figure(figsize=(args.width, height))
-    cax_rect = (0.10, 0.72, 0.80, 0.15) if half_col else (0.2, 0.68, 0.6, 0.2)
+    cax_rect = (0.10, 0.80, 0.80, 0.12) if half_col else (0.2, 0.68, 0.6, 0.2)
     bar = fig.colorbar(ScalarMappable(norm=NORM, cmap=CMAP), cax=fig.add_axes(cax_rect),
                        orientation="horizontal", extend="both")
     bar.set_label("Voronoi cell area / fair share", fontsize=style["legend_font"], labelpad=1)
@@ -272,10 +307,10 @@ def legend(args: argparse.Namespace, style: dict, panel_height: float) -> None:
         handles = [
             Line2D([], [], marker="o", ls="none", markerfacecolor=DEVICE_COLOR, markeredgecolor=DEVICE_COLOR,
                    markersize=3.2, label="inside shape"),
-            Line2D([], [], marker="o", ls="none", markerfacecolor="none", markeredgecolor=DEVICE_COLOR,
-                   markeredgewidth=0.6, markersize=3.2, label="outside (no cell)"),
+            Line2D([], [], marker="x", ls="none", color=DEVICE_COLOR, markeredgewidth=0.8, markersize=3.5,
+                   label="outside (no cell)"),
         ]
-        fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.02), ncol=2,
+        fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, -0.06), ncol=2,
                    fontsize=style["legend_font"] - 0.5, frameon=False, handletextpad=0.2, columnspacing=0.8)
     save(fig, "voronoi_legend", args)
 

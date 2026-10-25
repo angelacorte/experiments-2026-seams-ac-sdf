@@ -50,6 +50,7 @@ GRID_COLUMNS = 5
 METRICS = {
     "inside": ("Inside fraction", False),
     "jain": (r"Jain's index $J(t)$", False),
+    "covered": ("Covered (%)", False),
     "shareCV": ("CV of the shares", False),
     "cover95": ("Coverage gap, 95th pct", False),
     "coverMax": ("Coverage gap, max", False),

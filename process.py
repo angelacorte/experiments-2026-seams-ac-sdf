@@ -13,6 +13,7 @@ Plotters (all in python/, each can also be run alone, see its --help):
 - snapshots (S) plot_positions_snapshots.py devices at some instants, by SDF         -> charts/positions/
 - gifs      (G) plot_positions_gif.py       devices over time, by SDF                -> charts/positions/
 - fairness  (F) plot_positions_fairness.py  shape split among the devices, by share  -> charts/positions/
+- runtime   (R) plot_runtime.py             metrics over time of runtimePositioning.yml -> charts/runtime/
 """
 
 import argparse
@@ -31,6 +32,7 @@ PLOTTERS = {  # name -> (initial, script, options it accepts, default extra argu
              {"scenario", "where", "all_seeds", "shape_overlay", "no_cache", "range", "fps", "frame_step"}, []),
     "fairness": ("F", "plot_positions_fairness.py",
                  {"scenario", "where", "all_seeds", "format", "no_cache", "every", "range", "times"}, []),
+    "runtime": ("R", "plot_runtime.py", {"format", "no_cache"}, []),
 }
 
 
@@ -42,7 +44,7 @@ def selected(requested: list[str]) -> list[str]:
     for item in requested:
         name = by_key.get(item.lower()) or by_key.get(item.upper())
         if name is None:
-            raise SystemExit(f"Unknown plotter {item!r}: use {', '.join(PLOTTERS)} (or M, S, G, F)")
+            raise SystemExit(f"Unknown plotter {item!r}: use {', '.join(PLOTTERS)} (or M, S, G, F, R)")
         if name not in chosen:
             chosen.append(name)
     return chosen
@@ -80,7 +82,7 @@ def arguments(name: str, args: argparse.Namespace) -> list[str]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("plotters", nargs="*", help="metrics, snapshots, gifs, fairness (or M, S, G, F); default: all")
+    parser.add_argument("plotters", nargs="*", help="metrics, snapshots, gifs, fairness, runtime (or M, S, G, F, R); default: all")
     parser.add_argument("--times", nargs="+", type=float, help="instants of the snapshots and of the fairness charts")
     parser.add_argument("--every", type=float, help="without --times, one snapshot (or fairness chart) every N time units")
     parser.add_argument("--from", dest="start", type=float, help="first instant of the gifs (and of the snapshots)")
