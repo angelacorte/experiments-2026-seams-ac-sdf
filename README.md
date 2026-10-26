@@ -48,7 +48,8 @@ the latter drives robots into the shape and spreads them evenly through Lloyd-st
 Since each layer is a self-organizing field computation,
 the swarm keeps adapting to robots joining or leaving and to topology changes without centralized coordination.
 We formalize the framework, implement it in [Collektive](https://github.com/Collektive/collektive),
-and evaluate it via simulation across formation and re-formation scenarios that vary shapes, positioning systems, and population size.
+and evaluate it via simulation across formation and re-formation scenarios that vary shapes, positioning systems, and population size,
+including runtime switches of both the target shape and the positioning strategy.
 
 ![dynamic-displacement-based-hexagon](images/dynamic-displacement-based-hexagon.gif)
 
@@ -63,9 +64,9 @@ and the control logic defines **how** robots coordinate to form it.*
 
 ### Experiments
 
-The repository contains **three** main experiment configurations, the ones evaluated in the paper.
-All of them run the *same* formation specification and control logic,
-and differ only in the positioning strategy (i.e., what each robot perceives of space):
+The repository contains **four** main experiment configurations, the ones evaluated in the paper.
+All of them run the *same* formation specification and control logic.
+The first three differ only in the positioning strategy (i.e., what each robot perceives of space):
 
 - `dynamicPopulationPositionBased`: **position-based** (global) perception, every robot knows its absolute position;
   batch over the shape and the initial deployment (`start` in `[left, centered]`).
@@ -77,8 +78,15 @@ and differ only in the positioning strategy (i.e., what each robot perceives of 
 In these configurations the population changes at runtime:
 the swarm starts with 100 robots, then 400 robots join it,
 and later random robots are removed until only 50 survivors are left.
-They assess whether the swarm forms the shape, whether it does so under all three perception strategies,
-and whether it re-converges when robots join or leave.
+They assess whether the swarm forms the shape (**G1**), whether it does so under all three perception strategies (**G2**),
+and whether it re-converges when robots join or leave (**G3**).
+
+The fourth configuration assesses these requirements jointly (**G4**), changing both *what* and *where* while the swarm runs:
+
+- `runtimePositioning`: **runtime shape and positioning switching**, with 100 robots for `1800` simulated seconds.
+  Every `600 s` all robots switch positioning and actuation (displacement-based, then distance-based, then position-based),
+  mimicking a mission where the localization infrastructure changes over time;
+  within each positioning phase, the shape switches from a `circle` to a `star` after `300 s`.
 
 The repository also contains three additional scenarios, `positionBased`, `displacementBased`, and `distanceBased`,
 which use the same three positioning strategies but **never change the number of robots** (always 100).
@@ -173,7 +181,8 @@ compute, from the ground-truth positions (that robots never perceive),
 how evenly the robots cover the placed shape:
 Jain's fairness index over the Voronoi cell areas (`jain`), the fraction of robots inside the shape (`inside`),
 the average normalized motion (`motion`), and further coverage statistics.
-These metrics are written to `data/<experiment-name>/<experiment-name>_seed-<seed>_shape-<shape>[_start-<start>].csv`.
+These metrics are written to `data/<experiment-name>/<experiment-name>_seed-<seed>_shape-<shape>[_start-<start>].csv`
+(in `runtimePositioning`, the metrics are computed on the shape as placed by the positioning strategy active at that time).
 Every `2` simulated seconds, `DevicePositionsExporter` also records the position, the role (leader, anchor, or plain node),
 and the value of the SDF of each robot under `data/positions/<experiment-name>/`, which are used for snapshots and GIFs.
 
@@ -238,6 +247,20 @@ The main scenarios are:
 
 *The same hexagon specification formed under the three positioning strategies (seed 0), through the join and removal events.*
 
+The runtime-switching scenario is:
+- _runtimePositioning_: `100` robots deployed at random in the same `100 x 100` environment, no robot joins or leaves,
+  and the simulation ends at `t = 1800` simulated seconds. The positioning strategy, the shape placement, and the actuation
+  change at runtime, while the control logic runs uninterrupted:
+    - `0 ≤ t < 600`: displacement-based positioning, shape placed around the elected leader;
+    - `600 ≤ t < 1200`: distance-based positioning, new anchors are elected and the shape is placed around them,
+      robots learn the rotation of their body frame (unknown heading);
+    - `1200 ≤ t ≤ 1800`: position-based positioning, the shape lies where `shapes.yml` places it in the global frame
+      (so the swarm must cross the arena to reach it), and leader and anchor roles are dropped.
+
+  Within each phase the shape is a `circle` for the first `300 s` and a `star` for the following `300 s`.
+  Shape switches only change the SDF, so robots stay inside the new shape and just redistribute over it;
+  positioning switches also change the formation frame, and therefore cause larger transients.
+
 The detailed instructions to reproduce the experiment are in the section
 "[Reproduce the entire experiment](#reproduce-the-entire-experiment)".
 
@@ -247,6 +270,7 @@ A graphical simulation can be launched from a Unix terminal with one of the foll
 ./gradlew runDynamicPopulationPositionBasedGraphic
 ./gradlew runDynamicPopulationDisplacementBasedGraphic
 ./gradlew runDynamicPopulationDistanceBasedGraphic
+./gradlew runRuntimePositioningGraphic
 ```
 
 The additional fixed-population scenarios have the same setup (100 robots deployed at random in the `100 x 100` environment,
@@ -275,6 +299,9 @@ at the removal event, the survivors spread again over the whole shape.
 In the displacement- and distance-based scenarios, if the leader (or an anchor) is removed,
 a new one is elected and the formation frame, and with it the placed shape, may move accordingly.
 In the distance-based scenarios, the heading of each robot and its actuation are drawn as well.
+In the runtime-switching scenario, the swarm re-forms the shape at every switch: every `300 s` the circle becomes a star
+(or vice versa), at `t = 600` the anchors are elected and the shape moves around them,
+and at `t = 1200` the swarm travels to the global position of the shape.
 
 The nodes may be initially hidden depending on the monitor resolution and the default zoom level of the GUI,
 but they are present in the simulation.
@@ -304,6 +331,7 @@ At the moment, effect files are available for:
 - `dynamicPopulationPositionBased`
 - `dynamicPopulationDisplacementBased`
 - `dynamicPopulationDistanceBased`
+- `runtimePositioning`
 - `positionBased`
 - `displacementBased`
 - `distanceBased`
@@ -363,6 +391,7 @@ The corresponding YAML simulation files to the experiments cited above are the f
 - _dynamicPopulationPositionBased_
 - _dynamicPopulationDisplacementBased_
 - _dynamicPopulationDistanceBased_
+- _runtimePositioning_
 
 and, for the additional fixed-population scenarios,
 - _positionBased_
@@ -383,6 +412,10 @@ The parameters you will most likely tune are:
 - `nodes`: the initial number of robots;
 - `communicationRange`: the initial communication range (the `AdaptiveRange` network model then adapts it to have `12 ± 6` neighbors);
 - `spawnTime`, `spawnCount`, `killTime`, and `survivors`: when and how the population changes (dynamic scenarios only).
+
+In `runtimePositioning`, the switching times (`300 s` for the shape, `600` and `1200 s` for the positioning)
+and the two alternating shapes (`circle` and `star`) are defined in `runtimePositioningEntrypoint`
+(see [Simulation entrypoint](#simulation-entrypoint)), while the duration of the run is set by the `terminate` block of the YAML.
 
 New shapes can be added to `src/main/resources/shapes.yml`
 by giving the SDF `type` (e.g., `Star`, `Ring`, `TextBlock`) and its constructor parameters by name;
@@ -432,7 +465,7 @@ experiments-2026-seams-ac-sdf/
 ├── build.gradle.kts            # Gradle build, generates the simulation tasks from the YAML files
 ├── docker-compose.yml          # Runs the simulations and the charts in containers
 ├── process.py                  # Runs all the plotters (or some: python process.py --help)
-└── run-batches.sh              # Runs the three dynamic-population batches in sequence
+└── run-batches.sh              # Runs the three dynamic-population batches in parallel
 ```
 
 #### Simulation entrypoint
@@ -474,7 +507,17 @@ The entrypoints used by the current scenarios are:
   It uses `Positioning.anchorBased` (three anchors are elected across multiple hops,
   and each robot trilaterates its position from DV-distance estimates),
   `ShapeTranslation.fromLeader`,
-  and `Actuation.selfAligned` (each robot learns the rotation of its body frame from how its own commands move it).
+  and `Actuation.selfAligned` (each robot learns the rotation of its body frame from how its own commands move it);
+- _runtimePositioning_:
+  `it.unibo.collektive.entrypoint.EntrypointKt.runtimePositioningEntrypoint`.
+  At every round, it reads the simulated time and picks the components of `swarmFormation` for the current phase:
+  `leaderRelative` + `fromLeader` + `aligned` up to `t = 600`,
+  `anchorBased` + `fromLeader` + `selfAligned` (with the unknown body frame active) up to `t = 1200`,
+  and `global` + `global` + `aligned` afterwards;
+  it also writes the current shape (`circle` or `star`, alternating every `300 s`) in the `shape` molecule,
+  read by the leader that spreads it, and the current placement in the `placement` molecule,
+  read by the exporters (`placement: runtime`).
+  Since the three concerns are pluggable parameters, switching them at runtime requires no change to `swarmFormation`.
 
 The control logic is implemented by `latticeVelocity` in the `it.unibo.collektive.coverage` package:
 when a robot is outside the shape ($\phi > 0$) it follows the inward pull $-\nabla\phi$ (estimated by finite differences),
@@ -500,7 +543,9 @@ For the current project status, result reproduction means:
 - post-processing those CSV files with the Python scripts under `python/` (launched by `process.py`);
 - optionally adapting the plotting scripts to the exact set of experiments you want to compare.
 
-The results in the paper use `32` seeds (`MAX_SEED=31`) for each configuration.
+The results in the paper use `32` seeds (`MAX_SEED=31`) for each configuration:
+4 dynamic-population scenarios (position-based with two starts, displacement-, and distance-based) × 5 shapes × 32 seeds
+give 640 dynamic-population runs, plus 32 runtime-switching runs (672 in total).
 
 #### Reproduce the experiments with containers (recommended)
 
@@ -508,9 +553,9 @@ The results in the paper use `32` seeds (`MAX_SEED=31`) for each configuration.
 2. Run `docker-compose up` in the root folder of the repository:
    this will build the Docker images and run the containers needed to run the experiments.
    The number of seeds can be set with `MAX_SEED`, e.g., `MAX_SEED=31 docker-compose up`.
-3. From the `docker-compose.yml` file, you can see that six services are defined:
+3. From the `docker-compose.yml` file, you can see that seven services are defined:
    `prepare` (creates the `data` and `charts` folders),
-   one simulation service for each main experiment (`dynamicPopulationPositionBased`, `dynamicPopulationDisplacementBased`, `dynamicPopulationDistanceBased`),
+   one simulation service for each main experiment (`dynamicPopulationPositionBased`, `dynamicPopulationDisplacementBased`, `dynamicPopulationDistanceBased`, `runtimePositioning`),
    `charts` (generates the charts once the simulations are over),
    and `finish` (fixes the permissions of the generated files).
    The data will be collected in the `data` folder, and the charts in the `charts` folder.
@@ -525,11 +570,12 @@ The results in the paper use `32` seeds (`MAX_SEED=31`) for each configuration.
    The Version of Gradle used in this experiment can be found in the `gradle-wrapper.properties` file
    located in the `gradle/wrapper` folder.
 2. Install the version of Python indicated in `.python-version` (or use `pyenv`).
-3. Launch the batches of the three main (dynamic-population) experiments, the only ones evaluated in the paper:
+3. Launch the batches of the four main experiments, the only ones evaluated in the paper:
     - `./run-batches.sh 31` on Linux, MacOS, or Windows if a bash-compatible shell is available,
-      which runs them one after the other with seeds `0..31` (without the argument, the default seeds `0..5` are used);
+      which runs the three dynamic-population ones in parallel with seeds `0..31` (without the argument, the default seeds `0..5` are used),
+      followed by `MAX_SEED=31 ./gradlew runRuntimePositioningBatch` for the runtime-switching one;
     - or each one separately, e.g., `MAX_SEED=31 ./gradlew runDynamicPopulationPositionBasedBatch`
-      (and `runDynamicPopulationDisplacementBasedBatch`, `runDynamicPopulationDistanceBasedBatch`);
+      (and `runDynamicPopulationDisplacementBasedBatch`, `runDynamicPopulationDistanceBasedBatch`, `runRuntimePositioningBatch`);
     - on Windows cmd or Powershell, `gradlew.bat run<ExperimentName>Batch` for each of them, after setting `MAX_SEED`
       as shown in "[Reproduce the experiments through Gradle](#reproduce-the-experiments-through-gradle)".
 
@@ -564,10 +610,12 @@ The results in the paper use `32` seeds (`MAX_SEED=31`) for each configuration.
 4. Run the script to process the data and generate the charts (this process may take some time):
     ```bash
     python process.py                 # all the plotters
-    python process.py metrics         # or some of them: metrics, snapshots, gifs, fairness (M, S, G, F)
+    python process.py metrics         # or some of them: metrics, snapshots, gifs, fairness, runtime (M, S, G, F, R)
     python process.py --help          # filters (e.g. --where shape=star) and the other options
     ```
 5. The charts will be generated in the `charts` folder
-   (`charts/dynamic/` for the metrics over time, `charts/positions/` for snapshots, GIFs, and fairness maps).
+   (`charts/dynamic/` for the metrics over time of the dynamic-population experiments,
+   `charts/runtime/` for those of the runtime-switching experiment,
+   and `charts/positions/` for snapshots, GIFs, and fairness maps).
    See `python/README.md` for more details on each plotter.
 6. If you want to regenerate the charts, you can run the script again.
