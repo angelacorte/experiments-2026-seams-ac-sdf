@@ -41,6 +41,12 @@ services:
       - MAX_SEED=${MAX_SEED:-5}
       - GRADLE_TASK=runDynamicPopulationDistanceBasedBatch
 
+  runtimePositioning:
+    <<: *base-simulation-image
+    environment:
+      - MAX_SEED=${MAX_SEED:-5}
+      - GRADLE_TASK=runRuntimePositioningBatch
+
   charts:
     depends_on:
       prepare:
@@ -50,6 +56,8 @@ services:
       dynamicPopulationDistanceBased:
         condition: service_completed_successfully
       dynamicPopulationPositionBased:
+        condition: service_completed_successfully
+      runtimePositioning:
         condition: service_completed_successfully
     image: angelacortecchia/${PROJECT_NAME:-experiments-2026-seams-ac-sdf}-charts:${VERSION:-latest}
     build:

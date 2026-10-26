@@ -17,6 +17,12 @@ services:
         condition: service_completed_successfully
     volumes:
       - angela.cortecchia-volume:/experiment/data
+  runtimePositioning:
+    depends_on:
+      dynamicPopulationDistanceBased:
+        condition: service_completed_successfully
+    volumes:
+      - angela.cortecchia-volume:/experiment/data
   # charts and finish only start with the "charts" profile, which the cluster does not enable
   charts:
     profiles: [ charts ]
