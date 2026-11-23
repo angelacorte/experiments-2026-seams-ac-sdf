@@ -33,12 +33,13 @@ internal fun requireKnownPlacement(placement: String) =
  * device writes it.
  */
 internal fun <T> resolvedPlacement(environment: Environment<T, *>, placement: String): String? = when (placement) {
-    "runtime" -> environment.nodes
-        .mapNotNull { if (PLACEMENT in it) it.getConcentration(PLACEMENT) as? String else null }
-        .groupingBy { it }
-        .eachCount()
-        .maxByOrNull { it.value }
-        ?.key
+    "runtime" ->
+        environment.nodes
+            .mapNotNull { if (PLACEMENT in it) it.getConcentration(PLACEMENT) as? String else null }
+            .groupingBy { it }
+            .eachCount()
+            .maxByOrNull { it.value }
+            ?.key
     else -> placement
 }
 
@@ -68,9 +69,9 @@ internal fun <T> shapeIn(environment: Environment<T, *>, runtimePlacement: Strin
         .firstNotNullOfOrNull { node -> node.properties.filterIsInstance<ShapeProperty<*>>().firstOrNull() }
     return property?.let {
         val shape = it.target(holder?.getConcentration(SHAPE) as? String ?: it.name)
-        val center = holder?.getConcentration(SHAPE_CENTER) as? Position ?: shape.center
-        if (center.x.isNaN() || center.y.isNaN()) return null // Anchor 1 does not know the whole frame yet
-        placementOf(environment, placement, shape, center)?.let { where -> shape to where }
+        val center = (holder?.getConcentration(SHAPE_CENTER) as? Position ?: shape.center)
+            .takeUnless { c -> c.x.isNaN() || c.y.isNaN() } // Anchor 1 does not know the whole frame yet
+        center?.let { c -> placementOf(environment, placement, shape, c) }?.let { where -> shape to where }
     }
 }
 

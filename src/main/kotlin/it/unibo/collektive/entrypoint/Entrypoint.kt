@@ -97,13 +97,31 @@ fun Aggregate<Int>.runtimePositioningEntrypoint(
     val shape = if ((time / 300.0).toInt() % 2 == 0) "circle" else "star" // The shape alternates every 300
     device["shape"] = shape // Read by the leader (fromLeader) and by the exporters
     val phase = when {
-        time < 600.0 -> Phase(Positioning.leaderRelative(leaderRelative), ShapeTranslation.fromLeader(formation), Actuation.aligned, bodyFrame = false, placement = "leader")
-        time < 1200.0 -> Phase(Positioning.anchorBased(), ShapeTranslation.fromLeader(formation), Actuation.selfAligned(), bodyFrame = true, placement = "anchors")
-        else -> Phase(Positioning.global(locationSensor), ShapeTranslation.global(formation.target(shape).sdf), Actuation.aligned, bodyFrame = false, placement = "global")
+        time < 600.0 -> Phase(
+            Positioning.leaderRelative(leaderRelative),
+            ShapeTranslation.fromLeader(formation),
+            Actuation.aligned,
+            bodyFrame = false,
+            placement = "leader",
+        )
+        time < 1200.0 -> Phase(
+            Positioning.anchorBased(),
+            ShapeTranslation.fromLeader(formation),
+            Actuation.selfAligned(),
+            bodyFrame = true,
+            placement = "anchors",
+        )
+        else -> Phase(
+            Positioning.global(locationSensor),
+            ShapeTranslation.global(formation.target(shape).sdf),
+            Actuation.aligned,
+            bodyFrame = false,
+            placement = "global",
+        )
     }
     device[BODY_FRAME_ACTIVE.name] = phase.bodyFrame
     device["placement"] = phase.placement
-    if (phase.placement == "global") { // No leader nor anchors with global positions: clear the roles of the past phases
+    if (phase.placement == "global") {
         device["leader"] = false
         device["anchor"] = "NONE"
     }
