@@ -1,3 +1,28 @@
+## [1.10.0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.9.1...1.10.0) (2026-12-02)
+
+### Features
+
+* add dynamic positioning at runtime ([bd3608a](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/bd3608ac81764a2bfe4b26b2447669cf61f42f04))
+* add runtime positioning to docker setup ([dd24d40](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/dd24d407c9097993cbb5b2ba742cb40e99fa50c4))
+* better metrics for movement ([e3489b1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/e3489b10065bd865865106259a7d77cf4a277fe7))
+* finalize the experiments for the submission ([3a59216](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/3a59216f94bbca71424863e29cc49d3ab1aeba8d))
+
+### Bug Fixes
+
+* **ci:** update gh runners version ([2fc0ed9](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/2fc0ed9c89896c7c36390c4f3f29207ca7d0f7ce))
+
+### Documentation
+
+* add runtime positioning to readme ([03bf113](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/03bf11306494742b5643bbb13d4fce5407eeb01c))
+
+### General maintenance
+
+* **release:** update gradle.properties .env versions to 1.9.1 [skip ci] ([b79b49a](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/b79b49a9b3b4cf24b5645d338f05c6b52e2d530a))
+
+### Style improvements
+
+* adapt to detekt ([610db93](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/610db93da799abb9ff1a3004028edd4333f98560))
+
 ## [1.9.1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.9.0...1.9.1) (2026-10-23)
 
 ### Bug Fixes
