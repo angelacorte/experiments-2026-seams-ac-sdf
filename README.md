@@ -1,8 +1,8 @@
 # A Macroprogramming Framework for Adaptive Swarm Formation via Signed Distance Functions
 
-This artifact is associated with the regular paper article submitted in the Main Track of the SEAMS 2026 conference.
+This artifact is associated with the regular paper article submitted in the Main Track of the SEAMS 2027 conference.
 
-[Zenodo repository](TBD) - [[DOI]](TBD) > both currently anonimized for double-blind review.
+[Zenodo repository](TBD) - [[DOI]](TBD) > both currently anonymized for double-blind review.
 
 ### Authors
 
