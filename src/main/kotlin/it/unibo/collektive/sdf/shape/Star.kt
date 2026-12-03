@@ -23,9 +23,15 @@ import kotlin.math.sin
  * @param radius The outer radius, from the center to each tip.
  * @param pointCount The number of points of the star.
  * @param spikiness How sharp the points are, between 2 and [pointCount] (Quilez's `m`): 2 gives a regular polygon,
- * higher values carve deeper notches, and [pointCount] shrinks the points to lines.
+ * higher values carve deeper notches, and [pointCount] shrinks the points to lines. Defaults to [pointCount] / 2,
+ * but never below 2 (so stars with fewer than four points get a regular polygon by default).
  */
-class Star(private val center: Position, radius: Double, pointCount: Int, spikiness: Double = pointCount / 2.0) : SDF {
+class Star(
+    private val center: Position,
+    radius: Double,
+    pointCount: Int,
+    spikiness: Double = maxOf(2.0, pointCount / 2.0),
+) : SDF {
     init {
         require(radius > 0.0) { "Star radius must be positive, got $radius" }
         require(pointCount >= 2) { "A star needs at least two points, got $pointCount" }

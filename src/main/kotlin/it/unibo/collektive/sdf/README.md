@@ -30,6 +30,7 @@ shape.isInside(Position(10.0, 20.0)) // true iff shape(position) <= 0
   - [Offsetting: `expand`, `ring`, `outline`](#offsetting-expand-ring-outline)
   - [Rigid transformations and scaling](#rigid-transformations-and-scaling)
   - [Gradient](#gradient)
+  - [Utilities: `area`, `deepestPointFrom`](#utilities-area-deepestpointfrom)
 - [Primitives](#primitives)
 - [Shapes](#shapes)
 - [Text](#text)
@@ -46,7 +47,7 @@ shape.isInside(Position(10.0, 20.0)) // true iff shape(position) <= 0
 | Coordinates         | `Position(x, y)`, **y grows upwards** (mathematical orientation)             |
 | Sign                | **negative inside**, zero on the border, positive outside                    |
 | Angles              | **radians**, counterclockwise, measured from the +x axis (unless documented otherwise) |
-| "Opening towards +y" | shapes with an aperture (`Wedge`, `CircularSector`, `Horseshoe`) are symmetric around the +y axis, and their aperture is a **half** angle measured from +y |
+| "Opening towards +y" | shapes with an aperture (`Wedge`, `CircularSector`, `Horseshoe`) are symmetric around the +y axis, and their aperture is a **half** angle measured from +y (named `halfAperture` in `Wedge` and `CircularSector`, but `aperture` in `Horseshoe`, with the same meaning) |
 | Validation          | every constructor checks its parameters with `require` and fails fast with a descriptive message |
 
 Curves with no interior (a `Segment`, an `Arc`, a `Spiral`...) are **unsigned**: they return the plain distance,
@@ -56,7 +57,7 @@ which is never negative. They become "fat" shapes with an inside once thickened 
 
 ```
 sdf/
-├── SDF.kt        the SDF interface, the operators, and gradientToSDF
+├── SDF.kt        the SDF interface, the operators, gradientToSDF, area, and deepestPointFrom
 ├── primitive/    fields computed from a closed formula (circle, segment, polygon, ...)
 ├── shape/        higher-level shapes, mostly compositions of primitives
 └── text/         letters and multi-line text rendered as SDFs
@@ -153,6 +154,21 @@ Estimates the gradient with central differences of step `epsilon` (4 evaluations
 the step, so only its **direction** is meaningful: it points away from the shape (the outward normal on the border),
 and its opposite points towards the closest part of the shape. Normalize it before using it as a direction.
 
+### Utilities: `area`, `deepestPointFrom`
+
+| Syntax | Meaning |
+|--------|---------|
+| `a.area(from, to, step)` | approximate area of `a` within the square from `(from, from)` to `(to, to)`: the cells of side `step` whose center is inside, times `step²` |
+| `a.deepestPointFrom(start, epsilon = 1e-3, maxSteps = 10_000)` | a point deep inside `a`, reached from `start` by following the gradient |
+
+`deepestPointFrom` needs no sampling of the plane: if `start` is outside, it sphere-traces down to the border,
+then climbs the depth along the gradient, halving the step until it is below `epsilon` (at most `maxSteps` moves per phase).
+The result is a local maximum of the depth (a point of the medial axis), so it is always inside the shape,
+but it is the deepest point only for convex shapes.
+This is how the leader places the shape inside the swarm (see `leaderShape` in `it.unibo.collektive.library`):
+it takes the shape where `shapes.yml` puts it, finds the deep point nearest to the center of its frame
+(itself, or the centroid of the anchors), and the shape is translated so that this point lies on that center.
+
 ## Primitives
 
 Package `it.unibo.collektive.sdf.primitive`. Each one is a class implementing `SDF` with a closed-form distance.
@@ -180,13 +196,14 @@ written with Kotlin class delegation (`SDF by ...`), so they double as examples 
 | `RegularPolygon(center, radius, sides, rotation = 0.0)` | `Polygon` | `radius` is centre → vertex; `rotation` is the angle of the first vertex |
 | `Hexagon(center, radius)` | `RegularPolygon` with 6 sides | |
 | `Triangle(a, b, c)` | three `Segment`s + sign from the edge sides | vertices in any order, not collinear |
-| `Star(center, radius, pointCount, spikiness = pointCount / 2.0)` | folding into one slice, as Quilez's `sdStar` | `spikiness ∈ [2, pointCount]`: 2 is a regular polygon, higher is sharper |
+| `Star(center, radius, pointCount, spikiness = max(2, pointCount / 2.0))` | folding into one slice, as Quilez's `sdStar` | `spikiness ∈ [2, pointCount]`: 2 is a regular polygon, higher is sharper |
 | `Wedge(tip, halfAperture)` | `HalfPlane and HalfPlane` (or `or` beyond π/2) | infinite, opening towards +y, `halfAperture ∈ (0, π]` |
 | `CircularSector(center, radius, halfAperture)` | `Circle and Wedge` | π/2 is a half disk, π a full disk |
 | `CutDisk(center, radius, cutHeight)` | `Circle and HalfPlane` | keeps the part above `center.y + cutHeight` |
 | `Crescent(center, radius, offset)` | `Circle - Circle` | the carved disk is shifted right by `offset ∈ (0, 2·radius)` |
 | `Vesica(center, radius, offset)` | `Circle and Circle` | the lens between two disks shifted by `±offset`, `offset ∈ [0, radius)` |
-| `Horseshoe(center, radius, aperture, armLength, thickness)` | `(Circle ring t) - CircularSector`, `or` two rotated `Rectangle` arms | opens towards +y |
+| `Ring(center, radius, thickness)` | `Circle ring thickness` | a circular band of half-width `thickness` around the circle of `radius`; not to be confused with the [`ring` operator](#offsetting-expand-ring-outline), which turns any shape into a band |
+| `Horseshoe(center, radius, aperture, armLength, thickness)` | `(Circle ring t) - CircularSector`, `or` two rotated `Rectangle` arms | opens towards +y; `aperture` is a **half** angle, like `halfAperture` elsewhere |
 | `RoundedX(center, width, radius)` | `(Segment or Segment) expand radius` | |
 | `Stairs(origin, stepWidth, stepHeight, steps)` | `union()` of `Rectangle` columns | going up towards +x from the bottom-left `origin` |
 | `QuestionMark(center, radius, thickness = 0.0)` | `(Arc or Segment or Circle) expand thickness` | |
@@ -215,7 +232,7 @@ val text: TextBlock = "HELLO\nWORLD".toSdf(
     lineSpacing = 10.0,             // empty space between lines       (default: height / 4)
 )
 
-// The same, but with the bounding box centred on a point
+// The same, but with the bounding box centred on a point (note: here the letter height is named glyphHeight)
 val centered = TextBlock.centeredAt(Position(0.0, 0.0), "HELLO\nWORLD", glyphHeight = 40.0, thickness = 4.0)
 
 text.width       // width of the longest line, strokes included
@@ -223,6 +240,9 @@ text.height      // total height, strokes and line spacing included
 text.lineCount   // number of lines, empty ones included
 TextBlock.supportedLetters
 ```
+
+The letter height is `height` in `toSdf`, but `glyphHeight` in `TextBlock.centeredAt` and in the `TextBlock` constructor,
+so also in `src/main/resources/shapes.yml` (e.g., `{ type: TextBlock, text: HI, start: [41, 32], glyphHeight: 36, thickness: 4 }`).
 
 A `TextBlock` is an `SDF` like any other, so it can be transformed and combined:
 `text.scale(0.5)`, `text.rotate(PI / 12)`, `text or Circle(...)`, `Rectangle(...) - text` (text carved out of a plate)...
@@ -348,6 +368,6 @@ fun Aggregate<Int>.entrypoint(device: CollektiveDevice<*>, locationSensor: Locat
 }
 ```
 
-In `it.unibo.collektive.formation`, `LocalBorder.of(shape, position, gradientStep)` turns the field into what a
-device needs locally: the signed distance `shape(position)`, the unit outward normal (the normalized
+In `it.unibo.collektive.coverage`, `LocalBorder.of(shape, position)` turns the field into what a
+device needs locally (the gradient uses a fixed step, `GRADIENT_STEP`): the signed distance `shape(position)`, the unit outward normal (the normalized
 `gradientToSDF`), whether the device is inside, and the direction towards the shape.
