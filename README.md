@@ -1,12 +1,12 @@
 # A Macroprogramming Framework for Adaptive Swarm Formation via Signed Distance Functions
 
-This artifact is associated with the regular paper article submitted in the Main Track of the SEAMS 2027 conference.
+This artifact is associated with the regular paper submitted to the Main Track of the SEAMS 2027 conference.
 
-[Zenodo repository](TBD) - [[DOI]](TBD) > both currently anonymized for double-blind review.
+[Zenodo repository](TBD) – [DOI](TBD) (both currently anonymized for double-blind review).
 
 ### Authors
 
-Anonimized for double-blind review.
+Anonymized for double-blind review.
 
 ### Table of Contents
 - [About](#about)
@@ -14,19 +14,20 @@ Anonimized for double-blind review.
 - [Getting Started](#getting-started)
     - [Requirements](#requirements)
     - [Limitations](#limitations)
-    - [Understanding the experiments](#understanding-the-experiments)
-    - [Walk-through the experiments](#walk-through-the-experiments)
-    - [Reproduce the entire experiment](#reproduce-the-entire-experiment)
-        * [Simulation Graphical Interface](#simulation-graphical-interface)
-        * [Extremely quick-start of a basic experiment -- `(ba|z|fi)?sh` users only](#extremely-quick-start-of-a-basic-experiment----bazfish-users-only)
-        * [Reproduce the experiments through Gradle](#reproduce-the-experiments-through-gradle)
-        * [Changing experiment's parameters](#changing-experiments-parameters)
-        * [Project structure](#project-structure)
-        * [Simulation entrypoint](#simulation-entrypoint)
+    - [How the experiments work](#how-the-experiments-work)
+    - [Walkthrough of the experiments](#walkthrough-of-the-experiments)
+    - [Run the simulations in graphical mode](#run-the-simulations-in-graphical-mode)
+        * [Extremely quick start -- `(ba|z|fi)?sh` users only](#extremely-quick-start----bazfish-users-only)
+        * [Run through Gradle](#run-through-gradle)
+        * [Simulation graphical interface](#simulation-graphical-interface)
+    - [Change the experiment parameters](#change-the-experiment-parameters)
     - [Reproduce the experiment results](#reproduce-the-experiment-results)
-        * [Reproduce the experiments with containers (recommended)](#reproduce-the-experiments-with-containers-recommended)
-        * [Reproduce natively](#reproduce-natively)
+        * [With containers (recommended)](#with-containers-recommended)
+        * [Natively](#natively)
         * [Generate the charts](#generate-the-charts)
+- [Implementation](#implementation)
+    - [Project structure](#project-structure)
+    - [Simulation entrypoint](#simulation-entrypoint)
 
 ## About
 
@@ -64,7 +65,14 @@ and the control logic defines **how** robots coordinate to form it.*
 
 ### Experiments
 
-The repository contains **four** main experiment configurations, the ones evaluated in the paper.
+The evaluation in the paper checks whether the swarm:
+
+- **G1** forms and maintains shapes with different geometric properties (convexity, concavity, holes);
+- **G2** does so with the same specification under all three perception (positioning) strategies;
+- **G3** re-converges when robots join or leave the swarm at runtime;
+- **G4** adapts on the fly when both the shape specification and the positioning strategy are swapped at runtime.
+
+To this end, the repository contains **four** main experiments, the ones evaluated in the paper.
 All of them run the *same* formation specification and control logic.
 The first three differ only in the positioning strategy (i.e., what each robot perceives of space):
 
@@ -78,10 +86,9 @@ The first three differ only in the positioning strategy (i.e., what each robot p
 In these configurations the population changes at runtime:
 the swarm starts with 100 robots, then 400 robots join it,
 and later random robots are removed until only 50 survivors are left.
-They assess whether the swarm forms the shape (**G1**), whether it does so under all three perception strategies (**G2**),
-and whether it re-converges when robots join or leave (**G3**).
+These three experiments assess **G1**–**G3** one at a time.
 
-The fourth configuration assesses these requirements jointly (**G4**), changing both *what* and *where* while the swarm runs:
+The fourth experiment assesses them jointly (**G4**), changing both *what* and *where* while the swarm runs:
 
 - `runtimePositioning`: **runtime shape and positioning switching**, with 100 robots for `1800` simulated seconds.
   Every `600 s` all robots switch positioning and actuation (displacement-based, then distance-based, then position-based),
@@ -89,7 +96,8 @@ The fourth configuration assesses these requirements jointly (**G4**), changing 
   within each positioning phase, the shape switches from a `circle` to a `star` after `300 s`.
 
 The repository also contains three additional scenarios, `positionBased`, `displacementBased`, and `distanceBased`,
-which use the same three positioning strategies but **never change the number of robots** (always 100).
+which use the same setup, positioning strategies, and control logic, but **never change the number of robots**
+(always 100, deployed at random in a `100 x 100` simulated meters environment).
 They are not part of the quantitative evaluation:
 they just give a quick idea of how the swarm behaves with the different shapes
 (the same `circle`, `hexagon`, `star`, `ring`, and `crescent`),
@@ -134,8 +142,9 @@ and the simulation tasks are generated automatically from the YAML files in `src
 - For GUI interpretation, please refer to the [Simulation Graphical Interface](#simulation-graphical-interface) section;
 - Due to Alchemist's limitations, the graphical interface will not appear if run on a docker container.
 
-### Understanding the experiments
+### How the experiments work
 
+This section describes the mechanisms and the metrics shared by all the experiments.
 Each experiment combines the same building blocks, which mirror the three concerns of adaptive formation:
 
 - **what** (formation specification): the target shape is an SDF $\phi$ built with the Kotlin DSL in
@@ -188,19 +197,22 @@ and `dynamicPositionBased`, `dynamicDisplacementBased`, `dynamicDistanceBased` f
 Every `2` simulated seconds, `DevicePositionsExporter` also records the position, the role (leader, anchor, or plain node),
 and the value of the SDF of each robot under `data/positions/<name>/`, which are used for snapshots and GIFs.
 
-### Walk-through the experiments
+### Walkthrough of the experiments
 
-This section provides a brief overview of the formation experiments currently available in the repository.
+This section describes, scenario by scenario, what happens during a run.
 The three dynamic-population scenarios start with `100` robots with unique identifiers,
 deployed at random in a `100 x 100` simulated meters environment
 (except for the `left` start of the position-based one, see below),
 and batch over five shapes:
 
 - `circle`: convex, without sharp corners;
-- `hexagon`: convex, with six `120°` corners;
+- `hexagon`: convex, with sharp corners;
 - `star`: non-convex, with sharper corners;
 - `ring`: non-convex, with a hole in the middle (a circle with a smaller circle subtracted);
 - `crescent`: non-convex, obtained by subtracting a circle from another, offset one.
+
+Batch runs sweep over all five shapes; graphic runs use only the first value of the `shape` variable
+in the YAML files, which is `hexagon` (see [Change the experiment parameters](#change-the-experiment-parameters)).
 
 ![voronoi-shapes](images/voronoi-shapes.png)
 
@@ -264,36 +276,72 @@ The runtime-switching scenario is:
   Shape switches only change the SDF, so robots stay inside the new shape and just redistribute over it;
   positioning switches also change the formation frame, and therefore cause larger transients.
 
-The detailed instructions to reproduce the experiment are in the section
-"[Reproduce the entire experiment](#reproduce-the-entire-experiment)".
+### Run the simulations in graphical mode
 
-A graphical simulation can be launched from a Unix terminal with one of the following commands:
+The graphical mode shows one simulation at a time, with the default parameters of its YAML file
+(see [Limitations](#limitations)).
+To reproduce the data of the paper, use the batch mode instead
+(see [Reproduce the experiment results](#reproduce-the-experiment-results)).
+
+#### Extremely quick start -- `(ba|z|fi)?sh` users only
+
+- Requires a Unix terminal (`(ba|z|fi)?sh`)
+- `curl` and `unzip` must be installed
+- run:
+```bash
+# Position-based experiment with default parameters and graphical interface
+curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/position-based.sh | sh
+```
+or
+```bash
+# Displacement-based experiment with default parameters and graphical interface
+curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/displacement-based.sh | sh
+```
+or
+```bash
+# Distance-based experiment with default parameters and graphical interface
+curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/distance-based.sh | sh
+```
+- the scripts run the dynamic-population scenarios; the repository is left in your `Downloads` folder for further inspection.
+
+#### Run through Gradle
+
+1. Install Java 21 (see [Requirements](#requirements)).
+2. Download this repository from the [anonymized link](https://anonymous.4open.science/r/experiments-2026-seams-ac-sdf/)
+   and extract it on your computer.
+3. Open a terminal and move into the root folder with `cd experiments-2026-seams-ac-sdf`
+   (on Linux and macOS, run `chmod +x gradlew` if the wrapper is not executable after extraction).
+4. Run `./gradlew run<ExperimentName>Graphic` (on Windows `cmd` or PowerShell, `gradlew.bat run<ExperimentName>Graphic`),
+   where `<ExperimentName>` is the name of a YAML file in `src/main/yaml`, in PascalCase,
+   or run `./gradlew tasks` to list all the available tasks:
 
 ```bash
+# The four experiments evaluated in the paper
 ./gradlew runDynamicPopulationPositionBasedGraphic
 ./gradlew runDynamicPopulationDisplacementBasedGraphic
 ./gradlew runDynamicPopulationDistanceBasedGraphic
 ./gradlew runRuntimePositioningGraphic
-```
-
-The additional fixed-population scenarios have the same setup (100 robots deployed at random in the `100 x 100` environment,
-same positioning strategies and control logic), but no robot joins or leaves:
-they only show how the swarm forms each shape, and can be launched with:
-
-```bash
+# The additional fixed-population scenarios
 ./gradlew runPositionBasedGraphic
 ./gradlew runDisplacementBasedGraphic
 ./gradlew runDistanceBasedGraphic
 ```
 
-or through the scripts in the section
-"[Extremely quick-start](#extremely-quick-start-of-a-basic-experiment----bazfish-users-only)".
-Note that `MAX_SEED` is relevant only for batch executions,
-and it is therefore unnecessary for graphical runs.
+The `MAX_SEED` environment variable sets the highest seed of the batch runs (default `5`)
+and has no effect on graphic runs, so you do not need it here.
+For batch runs, set it before the Gradle command:
 
-Once the simulation has started, the Alchemist GUI will open.
-After Alchemist finishes loading,
-you will see the robots deployed in the environment,
+- Bash compatible (Linux, macOS, Git Bash, Cygwin): `MAX_SEED=31 ./gradlew run<ExperimentName>Batch`
+- Command Prompt (cmd.exe): `set "MAX_SEED=31" && gradlew.bat run<ExperimentName>Batch`
+- PowerShell: `$env:MAX_SEED = 31; .\gradlew.bat run<ExperimentName>Batch`
+
+For simplicity, the rest of this README shows Bash compatible commands.
+
+#### Simulation graphical interface
+
+The simulation environment and graphical interface are provided by
+[Alchemist Simulator](https://alchemistsimulator.github.io/index.html).
+Once the simulation has started and Alchemist has finished loading, you will see the robots deployed in the environment,
 colored according to their signed distance from the shape (`distanceToSDF`),
 with the leader highlighted (`leader`).
 Robots outside the shape move towards it, and those inside progressively spread until they cover it evenly.
@@ -314,97 +362,10 @@ To start, pause, and resume the simulation, press the <kbd>P</kbd> key.
 If you want to execute it at "real time" speed,
 press the <kbd>R</kbd> key, and press it again to return to the default speed.
 For more GUI features, please refer to the
-[Simulation Graphical Interface](#simulation-graphical-interface) section.
-
-### Reproduce the entire experiment
-
-**WARNING**: re-running the whole experiment to gather data may take a very long time on a normal computer.
-
-#### Simulation Graphical Interface
-
-The simulation environment and graphical interface are provided by
-[Alchemist Simulator](https://alchemistsimulator.github.io/index.html).
-To understand how to interact with the GUI,
-please refer to the
 [Alchemist Swing documentation](https://alchemistsimulator.github.io/reference/swing/index.html#shortcuts).
+The JSON files under `effects/` define the visual overlays of the graphic runs, one for each scenario.
 
-The JSON files under `effects/` define the visual overlays used by the supported graphic runs.
-At the moment, effect files are available for:
-
-- `dynamicPopulationPositionBased`
-- `dynamicPopulationDisplacementBased`
-- `dynamicPopulationDistanceBased`
-- `runtimePositioning`
-- `positionBased`
-- `displacementBased`
-- `distanceBased`
-
-#### Extremely quick-start of a basic experiment -- `(ba|z|fi)?sh` users only
-
-- Requires a Unix terminal (`(ba|z|fi)?sh`)
-- `curl` and `unzip` must be installed
-- run:
-```bash
-# Position-based experiment with default parameters and graphical interface
-curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/position-based.sh | sh
-```
-or
-```bash
-# Displacement-based experiment with default parameters and graphical interface
-curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/displacement-based.sh | sh
-```
-or
-```bash
-# Distance-based experiment with default parameters and graphical interface
-curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/distance-based.sh | sh
-```
-- the repository is in your `Downloads` folder for further inspection.
-
-#### Reproduce the experiments through Gradle
-
-1. Install Java 21 (see `.java-version`).
-   Use the [Gradle/Java compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html) to check it against the Gradle version.
-   The Version of Gradle used in this experiment can be found in the gradle-wrapper.properties file located in the gradle/wrapper folder.
-2. Open a terminal
-3. Download this repository from the [anonymized link](https://anonymous.4open.science/r/experiments-2026-seams-ac-sdf/) and extract it on your pc.
-4. Move into the root folder with `cd experiments-2026-seams-ac-sdf`
-   (on Linux and macOS, run `chmod +x gradlew` if the wrapper is not executable after extraction)
-5. Depending on the platform, run the following command:
-    - Bash compatible (Linux, Mac OS X, Git Bash, Cygwin): ``` ./gradlew run<ExperimentName>Graphic ```
-    - Windows native (cmd.exe, Powershell): ``` gradlew.bat run<ExperimentName>Graphic ```
-6. Substitute `<ExperimentName>` with the name of the experiment (in PascalCase) specified in the YAML simulation file.
-   Or execute ```./gradlew tasks``` to view the list of available tasks.
-
-**NOTES:**
-- Due to Alchemist's limitations, the graphical interface will not appear if run on a docker container.
-- The tasks *in graphic mode* will run the experiments with the default parameters defined in the YAML.
-
-**Note** that before each experiment command, it can be optionally set the `MAX_SEED` environment variable to a specific value to run the experiment,
-since that parameter is relevant only for batch experiments,
-it is suggested to **not** specify it or set it to `0` for the graphical experiments.
-
-Depending on the platform, there may be different ways to set the environment variable:
-- If you're using Bash compatible (Linux, Mac OS X, Git Bash, Cygwin): ```MAX_SEED=0 ./gradlew run<ExperimentName>Graphic```
-- If you're using Command Prompt (cmd.exe): ```set MAX_SEED=0 && gradlew.bat run<ExperimentName>Graphic```
-- If you're using PowerShell: ```$env:MAX_SEED = 0; .\gradlew.bat run<ExperimentName>Graphic``` \
-  For the sake of simplicity, we will show Bash compatible commands below.
-  Moreover, due to Alchemist's limitations, the graphical interface will not appear if run on a docker container.
-
-The corresponding YAML simulation files to the experiments cited above are the following,
-- _dynamicPopulationPositionBased_
-- _dynamicPopulationDisplacementBased_
-- _dynamicPopulationDistanceBased_
-- _runtimePositioning_
-
-and, for the additional fixed-population scenarios,
-- _positionBased_
-- _displacementBased_
-- _distanceBased_
-
-**Notes:**
-- due to Alchemist limitations, the graphical interface is intended for local/native execution rather than containerized runs.
-
-#### Changing experiment's parameters
+### Change the experiment parameters
 
 To change the parameters of the experiments, edit the YAML files in `src/main/yaml/`.
 
@@ -431,7 +392,90 @@ For more information about the simulation DSL,
 please refer to the
 [Alchemist YAML documentation](https://alchemistsimulator.github.io/reference/yaml/index.html).
 
-#### Project structure
+### Reproduce the experiment results
+
+**WARNING**: re-running the whole experiment may take a very long time on a normal computer.
+
+Reproducing the results means:
+
+- running the batch simulations so that the metrics and the positions are exported as CSV files under `data/`;
+- post-processing those CSV files with the Python scripts under `python/` (launched by `process.py`);
+- optionally adapting the plotting scripts to the exact set of experiments you want to compare.
+
+The results in the paper use `32` seeds (`MAX_SEED=31`) for each configuration:
+4 dynamic-population configurations (position-based with two starts, displacement-based, and distance-based) × 5 shapes × 32 seeds
+give 640 dynamic-population runs, plus 32 runtime-switching runs (672 in total).
+
+#### With containers (recommended)
+
+1. Install [Docker](https://www.docker.com/products/docker-desktop) with the [Compose plugin](https://docs.docker.com/compose/install/);
+2. Run `docker compose up` in the root folder of the repository:
+   this will build the Docker images and run the containers needed to run the experiments.
+   By default the services run seeds `0..5` (`MAX_SEED=5`): to reproduce the paper's 32 seeds,
+   run `MAX_SEED=31 docker compose up` (`MAX_SEED` is the highest seed, not the number of seeds).
+3. From the `docker-compose.yml` file, you can see that seven services are defined:
+   `prepare` (creates the `data` and `charts` folders),
+   one simulation service for each main experiment (`dynamicPopulationPositionBased`, `dynamicPopulationDisplacementBased`, `dynamicPopulationDistanceBased`, `runtimePositioning`),
+   `charts` (generates the charts once the simulations are over),
+   and `finish` (fixes the permissions of the generated files).
+   The data will be collected in the `data` folder, and the charts in the `charts` folder.
+
+#### Natively
+
+1. Install Java 21 and the Python version in `.python-version` (see [Requirements](#requirements); `pyenv` can help with Python).
+2. Launch the batches of the four main experiments, the only ones evaluated in the paper:
+    - `./run-batches.sh 31` on Linux, macOS, or Windows if a bash-compatible shell is available,
+      which runs the three dynamic-population ones in parallel with seeds `0..31` (without the argument, the default seeds `0..5` are used),
+      followed by `MAX_SEED=31 ./gradlew runRuntimePositioningBatch` for the runtime-switching one;
+    - or each one separately, e.g., `MAX_SEED=31 ./gradlew runDynamicPopulationPositionBasedBatch`
+      (and `runDynamicPopulationDisplacementBasedBatch`, `runDynamicPopulationDistanceBasedBatch`, `runRuntimePositioningBatch`);
+    - on Windows cmd or PowerShell, `gradlew.bat run<ExperimentName>Batch` for each of them, after setting `MAX_SEED`
+      as shown in "[Run through Gradle](#run-through-gradle)".
+
+   Note that `./gradlew runAllBatch` would also run in batch the fixed-population scenarios,
+   which are meant only for the graphical interface and are not part of the evaluation.
+3. Once the experiment is finished, the results will be available in the `data` folder,
+   **if data extraction is properly configured in the YAML files**.
+
+#### Generate the charts
+
+**WARNING**: depending on the amount of data collected, this process may take a long time.
+
+1. Make sure you have the Python version indicated in `.python-version` (3.15) installed.
+2. The data folder structure should be the following:
+    ```txt
+    experiments-2026-seams-ac-sdf/
+    ├── data/
+    │   ├── <name>/             # e.g. dynamicPositionBased, runtimePositioning
+    │   ├── <name2>/
+    │   ├── .../
+    │   └── positions/
+    │       ├── <name>/
+    │       └── .../
+    ```
+3. Install the required Python packages by running:
+    ```bash
+    python3 -m venv env
+    source env/bin/activate
+    pip install --upgrade pip
+    pip install -r requirements.txt
+    ```
+4. Run the script to process the data and generate the charts (this process may take some time):
+    ```bash
+    python process.py                 # all the plotters
+    python process.py metrics         # or some of them: metrics, snapshots, gifs, fairness, runtime (M, S, G, F, R)
+    python process.py --help          # filters (e.g. --where shape=star) and the other options
+    ```
+5. The charts will be generated in the `charts` folder
+   (`charts/dynamic/` for the metrics over time of the dynamic-population experiments,
+   `charts/runtime/` for those of the runtime-switching experiment,
+   and `charts/positions/` for snapshots, GIFs, and fairness maps).
+   See `python/README.md` for more details on each plotter.
+6. If you want to regenerate the charts, you can run the script again.
+
+## Implementation
+
+### Project structure
 
 The project is currently organized as follows:
 
@@ -471,7 +515,7 @@ experiments-2026-seams-ac-sdf/
 └── run-batches.sh              # Runs the three dynamic-population batches in parallel
 ```
 
-#### Simulation entrypoint
+### Simulation entrypoint
 
 The aggregate entrypoints for the experiments are located in the `it.unibo.collektive.entrypoint` package,
 in `Entrypoint.kt`.
@@ -535,89 +579,3 @@ the swarm automatically re-spreads whenever robots join or leave.
 The dynamic scenarios also run two Alchemist global reactions:
 `SpawnNearNodes` adds `spawnCount` robots at `spawnTime`, near the existing ones,
 and `KillRandomNodes` removes random robots at `killTime` until `survivors` are left.
-
-### Reproduce the experiment results
-
-**WARNING**: re-running the whole experiment may take a very long time on a normal computer.
-
-For the current project status, result reproduction means:
-
-- running the batch simulations so that the metrics and the positions are exported as CSV files under `data/`;
-- post-processing those CSV files with the Python scripts under `python/` (launched by `process.py`);
-- optionally adapting the plotting scripts to the exact set of experiments you want to compare.
-
-The results in the paper use `32` seeds (`MAX_SEED=31`) for each configuration:
-4 dynamic-population configurations (position-based with two starts, displacement-based, and distance-based) × 5 shapes × 32 seeds
-give 640 dynamic-population runs, plus 32 runtime-switching runs (672 in total).
-
-#### Reproduce the experiments with containers (recommended)
-
-1. Install [Docker](https://www.docker.com/products/docker-desktop) and [docker-compose](https://docs.docker.com/compose/install/);
-2. Run `docker-compose up` in the root folder of the repository:
-   this will build the Docker images and run the containers needed to run the experiments.
-   By default the services run seeds `0..5` (`MAX_SEED=5`): to reproduce the paper's 32 seeds,
-   run `MAX_SEED=31 docker-compose up` (`MAX_SEED` is the highest seed, not the number of seeds).
-3. From the `docker-compose.yml` file, you can see that seven services are defined:
-   `prepare` (creates the `data` and `charts` folders),
-   one simulation service for each main experiment (`dynamicPopulationPositionBased`, `dynamicPopulationDisplacementBased`, `dynamicPopulationDistanceBased`, `runtimePositioning`),
-   `charts` (generates the charts once the simulations are over),
-   and `finish` (fixes the permissions of the generated files).
-   The data will be collected in the `data` folder, and the charts in the `charts` folder.
-
-#### Reproduce natively
-
-1. Install Java 21 (see `.java-version`).
-   Use the [Gradle/Java compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html)
-   to check it against the Gradle version.
-   The Version of Gradle used in this experiment can be found in the `gradle-wrapper.properties` file
-   located in the `gradle/wrapper` folder.
-2. Install the version of Python indicated in `.python-version` (or use `pyenv`).
-3. Launch the batches of the four main experiments, the only ones evaluated in the paper:
-    - `./run-batches.sh 31` on Linux, MacOS, or Windows if a bash-compatible shell is available,
-      which runs the three dynamic-population ones in parallel with seeds `0..31` (without the argument, the default seeds `0..5` are used),
-      followed by `MAX_SEED=31 ./gradlew runRuntimePositioningBatch` for the runtime-switching one;
-    - or each one separately, e.g., `MAX_SEED=31 ./gradlew runDynamicPopulationPositionBasedBatch`
-      (and `runDynamicPopulationDisplacementBasedBatch`, `runDynamicPopulationDistanceBasedBatch`, `runRuntimePositioningBatch`);
-    - on Windows cmd or Powershell, `gradlew.bat run<ExperimentName>Batch` for each of them, after setting `MAX_SEED`
-      as shown in "[Reproduce the experiments through Gradle](#reproduce-the-experiments-through-gradle)".
-
-   Note that `./gradlew runAllBatch` would also run in batch the fixed-population scenarios,
-   which are meant only for the graphical interface and are not part of the evaluation.
-4. Once the experiment is finished, the results will be available in the `data` folder,
-   **if data extraction is properly configured in the YAML files**.
-
-#### Generate the charts
-
-**WARNING**: depending on the amount of data collected, this process may take a long time.
-
-1. Make sure you have the Python version indicated in `.python-version` (3.15) installed.
-2. The data folder structure should be the following:
-    ```txt
-    experiments-2026-seams-ac-sdf/
-    ├── data/
-    │   ├── <name>/             # e.g. dynamicPositionBased, runtimePositioning
-    │   ├── <name2>/
-    │   ├── .../
-    │   └── positions/
-    │       ├── <name>/
-    │       └── .../
-    ```
-3. Install the required Python packages by running:
-    ```bash
-    python3 -m venv env
-    source env/bin/activate
-    pip install --upgrade pip
-    pip install -r requirements.txt
-    ```
-4. Run the script to process the data and generate the charts (this process may take some time):
-    ```bash
-    python process.py                 # all the plotters
-    python process.py metrics         # or some of them: metrics, snapshots, gifs, fairness, runtime (M, S, G, F, R)
-    python process.py --help          # filters (e.g. --where shape=star) and the other options
-    ```
-5. The charts will be generated in the `charts` folder
-   (`charts/dynamic/` for the metrics over time of the dynamic-population experiments,
-   `charts/runtime/` for those of the runtime-switching experiment,
-   and `charts/positions/` for snapshots, GIFs, and fairness maps).
-   See `python/README.md` for more details on each plotter.
-6. If you want to regenerate the charts, you can run the script again.
