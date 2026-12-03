@@ -501,7 +501,7 @@ experiments-2026-seams-ac-sdf/
 │       │       │   └── sensors/       # Location, relative position, and shape definition (ShapeProperty)
 │       │       ├── catalog/           # ShapeCatalog: builds the shapes defined in shapes.yml, by name
 │       │       ├── coverage/          # Control logic: Lloyd on the Voronoi cell, local border of the shape, and adaptive step
-│       │       ├── entrypoint/        # Entrypoints for the experiments (position, displacement, and distance based)
+│       │       ├── entrypoint/        # Entrypoints of the experiments (position-, displacement-, distance-based, and runtime switching), built on swarmFormation
 │       │       ├── geometry/          # Positions and vectors in the plane, with their operations
 │       │       ├── library/           # Aggregate building blocks shared by the entrypoints (e.g., the shape spread by the leader)
 │       │       ├── localization/      # Positioning: global, leader-relative, anchor election, trilateration, and frame alignment
