@@ -3,10 +3,10 @@ x-simulation: &base-simulation-image
   depends_on:
     prepare:
       condition: service_completed_successfully
-  image: angelacortecchia/${PROJECT_NAME:-experiments-2026-seams-ac-sdf}-sim:${VERSION:-latest}
-  build:
-    context: .
-    dockerfile: ./docker/sim/Dockerfile
+  # DOCKER_USERNAME is set only by the release job, to push the images; locally they are named local/...
+  image: ${DOCKER_USERNAME:-local}/${PROJECT_NAME:-experiments-2026-seams-ac-sdf}-sim:${VERSION:-latest}
+  # Built once, by dynamicPopulationPositionBased (several services building the same image in parallel clash)
+  pull_policy: never
   volumes:
     - ./data:/experiment/data
 
@@ -25,6 +25,10 @@ services:
 
   dynamicPopulationPositionBased:
     <<: *base-simulation-image
+    pull_policy: build # always built locally, never pulled
+    build:
+      context: .
+      dockerfile: ./docker/sim/Dockerfile
     environment:
       - MAX_SEED=${MAX_SEED:-5}
       - GRADLE_TASK=runDynamicPopulationPositionBasedBatch
@@ -59,7 +63,8 @@ services:
         condition: service_completed_successfully
       runtimePositioning:
         condition: service_completed_successfully
-    image: angelacortecchia/${PROJECT_NAME:-experiments-2026-seams-ac-sdf}-charts:${VERSION:-latest}
+    image: ${DOCKER_USERNAME:-local}/${PROJECT_NAME:-experiments-2026-seams-ac-sdf}-charts:${VERSION:-latest}
+    pull_policy: build # always built locally, never pulled
     build:
       context: .
       dockerfile: ./docker/charts/Dockerfile

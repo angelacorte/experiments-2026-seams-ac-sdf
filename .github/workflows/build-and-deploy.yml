@@ -69,6 +69,9 @@ jobs:
       # - check-simulations-docker
       # - create-charts
     runs-on: ubuntu-26.04
+    env:
+      # For the login and for the names of the images that docker compose pushes (see docker-compose.yml)
+      DOCKER_USERNAME: angelacortecchia
     concurrency:
       # Only one release job at a time per branch, as only master releases.
       group: release-${{ github.event.number || github.ref }}
@@ -98,7 +101,6 @@ jobs:
       - name: Login to dockerhub
         env:
           DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
-          DOCKER_USERNAME: angelacortecchia
         run: echo "$DOCKER_PASSWORD" | docker login -u "$DOCKER_USERNAME" --password-stdin docker.io
       - name: Semantic Release
         env:
