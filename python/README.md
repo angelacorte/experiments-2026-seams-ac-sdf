@@ -5,7 +5,7 @@ Everything is launched from the root of the repository by `process.py`; each plo
 
 ## Setup
 
-Python 3.14 (see `.python-version`), with the packages of `requirements.txt`:
+Python 3.15 (see `.python-version`), with the packages of `requirements.txt`:
 
 ```bash
 python3 -m venv env

@@ -104,14 +104,14 @@ In order to successfully download and execute the graphical experiments, you wil
 - Internet connection;
 - [Git](https://git-scm.com);
 - Linux, macOS, or Windows;
-- [Java](https://adoptium.net/) 17 or newer;
+- [Java](https://adoptium.net/) 21 (see `.java-version`);
 - about 4GB of free disk space for Gradle dependencies and generated outputs;
 - GPU with basic OpenGL support for the Alchemist graphical interface;
 - at least 4GB of RAM for interactive runs, and preferably more for batch executions.
 
 To reproduce the result-processing pipeline natively, you will also need:
 
-- Python `3.14` recommended, matching `.python-version`;
+- the Python version in `.python-version` (currently `3.15`; the charts container uses `3.14`);
 - `pip` to install the dependencies listed in `requirements.txt`.
 
 To use the container-based workflow, you will additionally need:
@@ -181,20 +181,23 @@ compute, from the ground-truth positions (that robots never perceive),
 how evenly the robots cover the placed shape:
 Jain's fairness index over the Voronoi cell areas (`jain`), the fraction of robots inside the shape (`inside`),
 the average normalized motion (`motion`), and further coverage statistics.
-These metrics are written to `data/<experiment-name>/<experiment-name>_seed-<seed>_shape-<shape>[_start-<start>].csv`
+These metrics are written to `data/<name>/<name>_seed-<seed>_shape-<shape>[_start-<start>].csv`,
+where `<name>` is the `filename` variable of the YAML: the experiment name for the fixed-population and runtime-switching scenarios,
+and `dynamicPositionBased`, `dynamicDisplacementBased`, `dynamicDistanceBased` for the dynamic-population ones
 (in `runtimePositioning`, the metrics are computed on the shape as placed by the positioning strategy active at that time).
 Every `2` simulated seconds, `DevicePositionsExporter` also records the position, the role (leader, anchor, or plain node),
-and the value of the SDF of each robot under `data/positions/<experiment-name>/`, which are used for snapshots and GIFs.
+and the value of the SDF of each robot under `data/positions/<name>/`, which are used for snapshots and GIFs.
 
 ### Walk-through the experiments
 
 This section provides a brief overview of the formation experiments currently available in the repository.
-All three main scenarios start with `100` robots with unique identifiers,
-deployed at random in a `100 x 100` simulated meters environment,
+The three dynamic-population scenarios start with `100` robots with unique identifiers,
+deployed at random in a `100 x 100` simulated meters environment
+(except for the `left` start of the position-based one, see below),
 and batch over five shapes:
 
 - `circle`: convex, without sharp corners;
-- `hexagon`: convex, without sharp corners;
+- `hexagon`: convex, with six `120°` corners;
 - `star`: non-convex, with sharper corners;
 - `ring`: non-convex, with a hole in the middle (a circle with a smaller circle subtracted);
 - `crescent`: non-convex, obtained by subtracting a circle from another, offset one.
@@ -219,7 +222,7 @@ the simulation ends at `t = 3000` simulated seconds.
 (dashed outline: previous frame); (d) recovered formation. The star marks the elected leader,
 and cell colors encode the Voronoi cell area relative to the ideal equal share (blue below, red above).*
 
-The main scenarios are:
+The dynamic-population scenarios are:
 - _dynamicPopulationPositionBased_: every robot reads its global position,
   and the shape lies where `shapes.yml` places it.
   Since with a centered deployment most robots would already start inside the shape,
@@ -359,8 +362,8 @@ curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file
 
 #### Reproduce the experiments through Gradle
 
-1. Install a Gradle-compatible version of Java.
-   Use the [Gradle/Java compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html) to learn which is the compatible version range.
+1. Install Java 21 (see `.java-version`).
+   Use the [Gradle/Java compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html) to check it against the Gradle version.
    The Version of Gradle used in this experiment can be found in the gradle-wrapper.properties file located in the gradle/wrapper folder.
 2. Open a terminal
 3. Download this repository from the [anonymized link](https://anonymous.4open.science/r/experiments-2026-seams-ac-sdf/) and extract it on your pc.
@@ -544,7 +547,7 @@ For the current project status, result reproduction means:
 - optionally adapting the plotting scripts to the exact set of experiments you want to compare.
 
 The results in the paper use `32` seeds (`MAX_SEED=31`) for each configuration:
-4 dynamic-population scenarios (position-based with two starts, displacement-, and distance-based) × 5 shapes × 32 seeds
+4 dynamic-population configurations (position-based with two starts, displacement-based, and distance-based) × 5 shapes × 32 seeds
 give 640 dynamic-population runs, plus 32 runtime-switching runs (672 in total).
 
 #### Reproduce the experiments with containers (recommended)
@@ -552,21 +555,20 @@ give 640 dynamic-population runs, plus 32 runtime-switching runs (672 in total).
 1. Install [Docker](https://www.docker.com/products/docker-desktop) and [docker-compose](https://docs.docker.com/compose/install/);
 2. Run `docker-compose up` in the root folder of the repository:
    this will build the Docker images and run the containers needed to run the experiments.
-   The number of seeds can be set with `MAX_SEED`, e.g., `MAX_SEED=31 docker-compose up`.
+   By default the services run seeds `0..5` (`MAX_SEED=5`): to reproduce the paper's 32 seeds,
+   run `MAX_SEED=31 docker-compose up` (`MAX_SEED` is the highest seed, not the number of seeds).
 3. From the `docker-compose.yml` file, you can see that seven services are defined:
    `prepare` (creates the `data` and `charts` folders),
    one simulation service for each main experiment (`dynamicPopulationPositionBased`, `dynamicPopulationDisplacementBased`, `dynamicPopulationDistanceBased`, `runtimePositioning`),
    `charts` (generates the charts once the simulations are over),
    and `finish` (fixes the permissions of the generated files).
    The data will be collected in the `data` folder, and the charts in the `charts` folder.
-   Note that the `volumes` field has to be updated to match your local environment.
-   You may need to adjust the `volumes` paths to match your machine.
 
 #### Reproduce natively
 
-1. Install a Gradle-compatible version of Java.
+1. Install Java 21 (see `.java-version`).
    Use the [Gradle/Java compatibility matrix](https://docs.gradle.org/current/userguide/compatibility.html)
-   to learn which is the compatible version range.
+   to check it against the Gradle version.
    The Version of Gradle used in this experiment can be found in the `gradle-wrapper.properties` file
    located in the `gradle/wrapper` folder.
 2. Install the version of Python indicated in `.python-version` (or use `pyenv`).
@@ -588,16 +590,16 @@ give 640 dynamic-population runs, plus 32 runtime-switching runs (672 in total).
 
 **WARNING**: depending on the amount of data collected, this process may take a long time.
 
-1. Make sure you have the Python version indicated in `.python-version` (3.14) installed.
+1. Make sure you have the Python version indicated in `.python-version` (3.15) installed.
 2. The data folder structure should be the following:
     ```txt
     experiments-2026-seams-ac-sdf/
     ├── data/
-    │   ├── <experiment-name>/
-    │   ├── <experiment-name2>/
+    │   ├── <name>/             # e.g. dynamicPositionBased, runtimePositioning
+    │   ├── <name2>/
     │   ├── .../
     │   └── positions/
-    │       ├── <experiment-name>/
+    │       ├── <name>/
     │       └── .../
     ```
 3. Install the required Python packages by running:
