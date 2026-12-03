@@ -1,9 +1,11 @@
 # The shapes the scenarios batch over, by name. Each entry has the `type` of an SDF (e.g., Star, from
 # it.unibo.collektive.sdf.shape, .primitive or .text) and the parameters of its constructor, by name:
 # positions as [x, y], angles in radians, optional parameters may be left out.
-# The positions are where the shape lies with global positions (repulsionOnly, nodes deployed in [0, 100]^2).
+# The positions are where the shape lies with global positions (position-based scenarios: positionBased,
+# dynamicPopulationPositionBased, and the last phase of runtimePositioning).
 # The other scenarios move the center of the shape (its `center`, `origin` or `start`, or the centroid of its
-# vertices) on the leader (relativeToLeader) or on the anchors' centroid (rangeOnly).
+# vertices) on the leader (displacement-based: displacementBased, dynamicPopulationDisplacementBased) or on the
+# anchors' centroid (distance-based: distanceBased, dynamicPopulationDistanceBased).
 # The exports record only the name: to change a shape, prefer adding an entry over editing one.
 circle: { type: Circle, center: [50, 50], radius: 30}
 star: { type: Star, center: [50, 50], radius: 50, pointCount: 5 }

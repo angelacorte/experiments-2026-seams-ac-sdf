@@ -473,6 +473,24 @@ give 640 dynamic-population runs, plus 32 runtime-switching runs (672 in total).
    See `python/README.md` for more details on each plotter.
 6. If you want to regenerate the charts, you can run the script again.
 
+##### Paper figures
+
+Figures 1–5 of the paper are diagrams (some of them are in `images/`), not generated from the data.
+Figures 6–12 come from the data of the four main experiments (seed 0 for the Voronoi figures, all 32 seeds for the others):
+
+| Figure | Content | Command | Output |
+|---|---|---|---|
+| 6 | `J(t)`, inside fraction, and mean speed over time, dynamic population | `python process.py metrics` | `charts/paper/dynamic_paper.<fmt>` |
+| 7 | Voronoi coverage over time, position-based, centered start (`t` = 0, 40, 990 s) | `python python/plot_paper_voronoi.py` | `charts/paper/voronoi_<run>.<fmt>` (one per shape) and `voronoi_legend.<fmt>` |
+| 8 | Steady-state `J`, initial convergence and re-adaptation times | `python process.py metrics` | `charts/paper/summary_bars.<fmt>` |
+| 9 | Voronoi coverage at `t = 990 s` of the three positioning strategies, circle and ring | `python python/plot_paper_voronoi.py` | `charts/paper/voronoi_regimes.<fmt>` |
+| 10 | Runtime adaptation on the star, displacement-based (initial, growth, removal, recovery) | `python python/plot_paper_voronoi.py` | `charts/paper/voronoi_adaptation.<fmt>` |
+| 11 | Voronoi coverage in the runtime-switching scenario | `python python/plot_paper_voronoi.py` | `charts/paper/voronoi_runtime.<fmt>` |
+| 12 | Runtime switching: `J(t)`, covered area, and mean speed over time | `python process.py runtime` | `charts/runtime/<fmt>/paper.<fmt>` |
+
+`plot_paper_voronoi.py` is not launched by `process.py`: run it on its own, after the batches
+(with no arguments it makes all the Voronoi figures at the paper's sizes; `--width` changes only the size of Figure 7).
+
 ## Implementation
 
 ### Project structure

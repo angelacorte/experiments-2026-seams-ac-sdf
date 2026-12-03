@@ -133,9 +133,6 @@ File(rootProject.rootDir.path + "/src/main/yaml")
                 "error",
                 "--override",
                 """
-                    terminate:
-                      type: AfterTime
-                      parameters: [ 3000 ]
                     launcher:
                       type: DefaultLauncher
                       parameters:
