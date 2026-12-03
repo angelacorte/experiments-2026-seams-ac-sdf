@@ -25,9 +25,11 @@ Anonymized for double-blind review.
         * [With containers (recommended)](#with-containers-recommended)
         * [Natively](#natively)
         * [Generate the charts](#generate-the-charts)
+        * [Check the results](#check-the-results)
 - [Implementation](#implementation)
     - [Project structure](#project-structure)
     - [Simulation entrypoint](#simulation-entrypoint)
+- [License](#license)
 
 ## About
 
@@ -113,13 +115,14 @@ In order to successfully download and execute the graphical experiments, you wil
 - [Git](https://git-scm.com);
 - Linux, macOS, or Windows;
 - [Java](https://adoptium.net/) 21 (see `.java-version`);
-- about 4GB of free disk space for Gradle dependencies and generated outputs;
+- about 20 GB of free disk space for the repository, Gradle dependencies, simulation data, and generated charts
+  (plus a few GB for the Docker images, if you use containers);
 - GPU with basic OpenGL support for the Alchemist graphical interface;
 - at least 4GB of RAM for interactive runs, and preferably more for batch executions.
 
 To reproduce the result-processing pipeline natively, you will also need:
 
-- the Python version in `.python-version` (currently `3.15`; the charts container uses `3.14`);
+- the Python version in `.python-version` (`3.15`);
 - `pip` to install the dependencies listed in `requirements.txt`.
 
 To use the container-based workflow, you will additionally need:
@@ -491,6 +494,50 @@ Figures 6–12 come from the data of the four main experiments (seed 0 for the V
 `plot_paper_voronoi.py` is not launched by `process.py`: run it on its own, after the batches
 (with no arguments it makes all the Voronoi figures at the paper's sizes; `--width` changes only the size of Figure 7).
 
+#### Check the results
+
+The paper reports means and standard deviations over `32` seeds, so the charts should show the same trends,
+and the numbers should be close to those below (with fewer seeds, e.g. the default `MAX_SEED=5`, the trends hold but the bands are wider).
+The numbers behind the charts are in `charts/dynamic/summary.csv` and `charts/runtime/summary.csv`
+(mean, standard deviation, and number of seeds of every metric, by scenario, shape, and time):
+for example, the covered area at `t = 990 s` is the `covered` metric at time `990`.
+
+The metrics are Jain's fairness index `J(t)` of the Voronoi cell areas (`jain`, 1 when all the cells have the same area),
+the fraction of robots inside the shape `I(t)` (`inside`), the covered area `C(t)` (`covered`, in %),
+and the mean speed of the robots (`motion`); `T90` is the time to first reach `J(t) ≥ 0.90`.
+
+- **G1, forming different shapes** (Figures 6, 7, 8):
+  with position-based positioning, the swarm forms all five shapes and reaches `J(t) ≥ 0.90` before the join at `t = 1000 s`;
+  the ring and the crescent stay below the fairness of the circle, hexagon, and star.
+  Starting outside the shape (`start=left`) slows convergence on the circle, hexagon, star, and above all the ring,
+  while on the crescent the centered start is the slower one.
+- **G2, the same specification under the three positioning strategies** (Figures 6, 8, 9):
+  displacement-based positioning reaches a fairness close to the position-based one, with different convergence times
+  (longer on the ring), and motion drops close to zero.
+  Distance-based positioning reaches a high fairness on the circle and hexagon, and `J(t) ≥ 0.90` on the star,
+  but with more residual motion; on the ring and crescent, fairness stays lower, motion persists,
+  and at least half of the seeds never reach `J(t) ≥ 0.90` (× in Figure 8b).
+  At `t = 990 s`, distance-based positioning leaves about `17%` of the crescent and `41%` of the ring uncovered,
+  while the other configurations cover over `99%` of every shape.
+- **G3, robots joining and leaving** (Figures 6, 8c, 10):
+  when `400` robots join at `t = 1000 s`, fairness and inside fraction drop for a while and motion peaks,
+  then fairness recovers close to its previous level on the circle, hexagon, and star
+  (the ring stays slightly less uniform, and the crescent has a longer transient).
+  Re-adaptation is as fast or faster with displacement- than with position-based positioning, and slower with distance-based.
+  After the removal at `t = 2000 s` (`50` survivors), with position- and displacement-based positioning motion decays again
+  and fairness returns close to `1`; with distance-based positioning the recovery is slower and reaches a lower fairness,
+  and the ring and crescent remain poorly formed.
+  When the leader is among the removed robots, a new one is elected, the placed shape moves with the new frame,
+  and the survivors form it again (Figure 10).
+- **G4, switching shape and positioning at runtime** (Figures 11, 12):
+  after each shape switch, `J(t)` dips briefly and is back to `≥ 0.90` in about `20 s` with displacement- and position-based positioning.
+  Positioning switches cause larger transients (at `t = 600 s` the new anchors shift and rotate the frame,
+  at `t = 1200 s` the swarm crosses the arena to the global position of the shape),
+  but all seeds recover `J(t) ≥ 0.90`, on average within about `1` and `2` minutes, respectively.
+  Within each phase, position- and displacement-based positioning settle with near-zero motion and `C(t) ≈ 100%`,
+  while distance-based positioning leaves more residual motion and about `10%` of the star uncovered,
+  with `5` of the `32` seeds below the threshold.
+
 ## Implementation
 
 ### Project structure
@@ -597,3 +644,9 @@ the swarm automatically re-spreads whenever robots join or leave.
 The dynamic scenarios also run two Alchemist global reactions:
 `SpawnNearNodes` adds `spawnCount` robots at `spawnTime`, near the existing ones,
 and `KillRandomNodes` removes random robots at `killTime` until `survivors` are left.
+
+## License
+
+This artifact is released under the [Apache License 2.0](LICENSE),
+which allows academic and commercial use, reproduction, modification, and redistribution,
+provided that the license and copyright notices are preserved and changes are stated.
