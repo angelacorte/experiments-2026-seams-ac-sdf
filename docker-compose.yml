@@ -30,25 +30,25 @@ services:
       context: .
       dockerfile: ./docker/sim/Dockerfile
     environment:
-      - MAX_SEED=${MAX_SEED:-5}
+      - MAX_SEED=${MAX_SEED:-2}
       - GRADLE_TASK=runDynamicPopulationPositionBasedBatch
 
   dynamicPopulationDisplacementBased:
     <<: *base-simulation-image
     environment:
-      - MAX_SEED=${MAX_SEED:-5}
+      - MAX_SEED=${MAX_SEED:-2}
       - GRADLE_TASK=runDynamicPopulationDisplacementBasedBatch
 
   dynamicPopulationDistanceBased:
     <<: *base-simulation-image
     environment:
-      - MAX_SEED=${MAX_SEED:-5}
+      - MAX_SEED=${MAX_SEED:-2}
       - GRADLE_TASK=runDynamicPopulationDistanceBasedBatch
 
   runtimePositioning:
     <<: *base-simulation-image
     environment:
-      - MAX_SEED=${MAX_SEED:-5}
+      - MAX_SEED=${MAX_SEED:-2}
       - GRADLE_TASK=runRuntimePositioningBatch
 
   charts:

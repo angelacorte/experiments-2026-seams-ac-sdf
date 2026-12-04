@@ -1,6 +1,6 @@
 #!/bin/bash
 # Runs the three dynamic-population batches in parallel.
-#   ./run-batches.sh       # seeds 0..5 (the default MAX_SEED of the yaml)
+#   ./run-batches.sh       # seeds 0..2 (the default MAX_SEED of the yaml)
 #   ./run-batches.sh 20    # seeds 0..20
 set -e
 cd "$(dirname "$0")"

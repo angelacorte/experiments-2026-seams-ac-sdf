@@ -22,6 +22,7 @@ Anonymized for double-blind review.
         * [Simulation graphical interface](#simulation-graphical-interface)
     - [Change the experiment parameters](#change-the-experiment-parameters)
     - [Reproduce the experiment results](#reproduce-the-experiment-results)
+        * [Precomputed data and charts](#precomputed-data-and-charts)
         * [With containers (recommended)](#with-containers-recommended)
         * [Natively](#natively)
         * [Generate the charts](#generate-the-charts)
@@ -142,6 +143,11 @@ and the simulation tasks are generated automatically from the YAML files in `src
   We suggest running the experiments in "graphic mode" to have a better understanding of the simulation;
 - On different monitor types with different resolutions, the graphical interface could appear a bit different;
 - "batch mode" does not show any graphical interface;
+- Rendering the GIFs of the swarm is the slowest step of the chart generation:
+  each GIF takes a few minutes, and the 42 GIFs (two for seed `0` of each run) take about two hours,
+  whatever the number of seeds. They are not needed for the paper's figures:
+  the container-based workflow skips them by default (see [With containers](#with-containers-recommended)),
+  and natively you can skip them too (see [Generate the charts](#generate-the-charts));
 - For GUI interpretation, please refer to the [Simulation Graphical Interface](#simulation-graphical-interface) section;
 - Due to Alchemist's limitations, the graphical interface will not appear if run on a docker container.
 
@@ -330,7 +336,7 @@ curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file
 ./gradlew runDistanceBasedGraphic
 ```
 
-The `MAX_SEED` environment variable sets the highest seed of the batch runs (default `5`)
+The `MAX_SEED` environment variable sets the highest seed of the batch runs (default `2`)
 and has no effect on graphic runs, so you do not need it here.
 For batch runs, set it before the Gradle command:
 
@@ -409,17 +415,30 @@ The results in the paper use `32` seeds (`MAX_SEED=31`) for each configuration:
 4 dynamic-population configurations (position-based with two starts, displacement-based, and distance-based) × 5 shapes × 32 seeds
 give 640 dynamic-population runs, plus 32 runtime-switching runs (672 in total).
 
+#### Precomputed data and charts
+
+The data of all the runs used in the paper (32 seeds, 672 runs) and the charts generated from them
+are available on Zenodo: [10.5281/zenodo.24836657](https://doi.org/10.5281/zenodo.24836657).
+They let you check the paper's results without re-running the simulations:
+
+1. download `data.zip` (1.1 GB) and, if you want the charts too, `charts.zip` (3.1 GB) from the record,
+   and extract them in the root folder of the repository, so that the CSV files end up in `data/` and the charts in `charts/`;
+2. compare the charts with the paper's figures (see [Paper figures](#paper-figures)),
+   or regenerate them from the data with `python process.py` (see [Generate the charts](#generate-the-charts)),
+   which skips the simulations entirely.
+
 #### With containers (recommended)
 
 1. Install [Docker](https://www.docker.com/products/docker-desktop) with the [Compose plugin](https://docs.docker.com/compose/install/);
 2. Run `docker compose up` in the root folder of the repository:
    this will build the Docker images and run the containers needed to run the experiments.
-   By default the services run seeds `0..5` (`MAX_SEED=5`): to reproduce the paper's 32 seeds,
+   By default the services run seeds `0..2` (`MAX_SEED=2`): to reproduce the paper's 32 seeds,
    run `MAX_SEED=31 docker compose up` (`MAX_SEED` is the highest seed, not the number of seeds).
 3. From the `docker-compose.yml` file, you can see that seven services are defined:
    `prepare` (creates the `data` and `charts` folders),
    one simulation service for each main experiment (`dynamicPopulationPositionBased`, `dynamicPopulationDisplacementBased`, `dynamicPopulationDistanceBased`, `runtimePositioning`),
-   `charts` (generates the charts once the simulations are over),
+   `charts` (generates the charts once the simulations are over, except for the GIFs, which take about two hours:
+   to render them too, run `docker compose run --rm --no-deps charts python process.py gifs` afterwards),
    and `finish` (fixes the permissions of the generated files).
    The data will be collected in the `data` folder, and the charts in the `charts` folder.
 
@@ -428,7 +447,7 @@ give 640 dynamic-population runs, plus 32 runtime-switching runs (672 in total).
 1. Install Java 21 and the Python version in `.python-version` (see [Requirements](#requirements); `pyenv` can help with Python).
 2. Launch the batches of the four main experiments, the only ones evaluated in the paper:
     - `./run-batches.sh 31` on Linux, macOS, or Windows if a bash-compatible shell is available,
-      which runs the three dynamic-population ones in parallel with seeds `0..31` (without the argument, the default seeds `0..5` are used),
+      which runs the three dynamic-population ones in parallel with seeds `0..31` (without the argument, the default seeds `0..2` are used),
       followed by `MAX_SEED=31 ./gradlew runRuntimePositioningBatch` for the runtime-switching one;
     - or each one separately, e.g., `MAX_SEED=31 ./gradlew runDynamicPopulationPositionBasedBatch`
       (and `runDynamicPopulationDisplacementBasedBatch`, `runDynamicPopulationDistanceBasedBatch`, `runRuntimePositioningBatch`);
@@ -469,10 +488,17 @@ give 640 dynamic-population runs, plus 32 runtime-switching runs (672 in total).
     python process.py metrics         # or some of them: metrics, snapshots, gifs, fairness, runtime (M, S, G, F, R)
     python process.py --help          # filters (e.g. --where shape=star) and the other options
     ```
+   To skip the GIFs, which take most of the time (about two hours) and are not needed for the paper's figures,
+   run all the other plotters:
+    ```bash
+    python process.py metrics snapshots fairness runtime
+    ```
+   and generate the GIFs later, if needed, with `python process.py gifs`
+   (`--until`, `--frame-step`, or `--where` make them faster, e.g., `python process.py gifs --where shape=star`).
 5. The charts will be generated in the `charts` folder
    (`charts/dynamic/` for the metrics over time of the dynamic-population experiments,
    `charts/runtime/` for those of the runtime-switching experiment,
-   and `charts/positions/` for snapshots, GIFs, and fairness maps).
+   and `charts/positions/` for snapshots, GIFs if generated, and fairness maps).
    See `python/README.md` for more details on each plotter.
 6. If you want to regenerate the charts, you can run the script again.
 
@@ -497,7 +523,7 @@ Figures 6–12 come from the data of the four main experiments (seed 0 for the V
 #### Check the results
 
 The paper reports means and standard deviations over `32` seeds, so the charts should show the same trends,
-and the numbers should be close to those below (with fewer seeds, e.g. the default `MAX_SEED=5`, the trends hold but the bands are wider).
+and the numbers should be close to those below (with fewer seeds, e.g. the default `MAX_SEED=2`, the trends hold but the bands are wider).
 The numbers behind the charts are in `charts/dynamic/summary.csv` and `charts/runtime/summary.csv`
 (mean, standard deviation, and number of seeds of every metric, by scenario, shape, and time):
 for example, the covered area at `t = 990 s` is the `covered` metric at time `990`.

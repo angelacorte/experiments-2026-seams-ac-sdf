@@ -2,7 +2,8 @@ FROM eclipse-temurin:21
 RUN mkdir -p /experiment
 WORKDIR /experiment
 ENV GRADLE_TASK=runAllBatch
-ENV MAX_SEED=31
+# Default for fast checks, the value used within the evaluation is MAX_SEED=31
+ENV MAX_SEED=2
 COPY effects effects
 COPY gradle gradle
 COPY src src
