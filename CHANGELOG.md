@@ -1,3 +1,13 @@
+## [1.10.2](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.10.1...1.10.2) (2026-12-04)
+
+### Bug Fixes
+
+* update default max seed to 2 ([9829bd9](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/9829bd9b23c6566e0ff6e690396c757019c0ee14))
+
+### General maintenance
+
+* **release:** update gradle.properties .env versions to 1.10.1 [skip ci] ([e75c20a](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/e75c20a42c4e2a600f61631a703d33880749a770))
+
 ## [1.10.1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.10.0...1.10.1) (2026-12-04)
 
 ### Bug Fixes
