@@ -1,3 +1,28 @@
+## [1.10.1](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.10.0...1.10.1) (2026-12-04)
+
+### Bug Fixes
+
+* **readme-sdf:** adapt to latest DSL version ([0e925d8](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/0e925d886947e3c8136ba2ff3d692c0640d5a4b2))
+* **readme:** add table with images and relative plotter ([fd6a9b8](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/fd6a9b86cc039e3bef56119f0874f44e0052a6ef))
+* **readme:** clarify entrypoint ([3d2e197](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/3d2e1972c7fb9d20cb7463a8284bbf9c59de3de2))
+* **readme:** reorganize sections ([3975a58](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/3975a58c94e7c7c6a4fc3e92952f29f488cad64c))
+* **readme:** update required versions ([d8de5e0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/d8de5e001d34b348ecd94146036bee7de606ec9b))
+* remove useless cluster docker compose ([f0f36d9](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/f0f36d95b3ef12744d1f56e986134df0b937cf6c))
+* unify communication range same in all simulations ([ff19290](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/ff1929012415c3e0724941597f42f84a7cf4921d))
+* update python version ([8420a19](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/8420a19d7ea979c44ca8dd7b05e36a969e38c7c3))
+
+### General maintenance
+
+* add license ([0638395](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/06383953cf5896486aec7fcc602744ff8eb15f21))
+* add results in readme ([b7622d2](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/b7622d2ef32a795096942f4e31e1412ef5704b46))
+* fix typo in readme ([d2e748a](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/d2e748a6b55f1bc24aed7a37b9dc0d48d980ac4b))
+* **release:** update gradle.properties .env versions to 1.10.0 [skip ci] ([b0b8018](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/b0b8018c893e07a98aed41992082f0174fc0143b))
+* remove commented code ([880feba](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/880febaea7af3143e19155c1c7c5a50c95f1d7d9))
+
+### Refactoring
+
+* remove autogit ([a1ee1b5](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/a1ee1b590ff45ff1bb6761db1898860745df6e57))
+
 ## [1.10.0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.9.1...1.10.0) (2026-12-02)
 
 ### Features
