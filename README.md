@@ -311,7 +311,13 @@ or
 # Distance-based experiment with default parameters and graphical interface
 curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/distance-based.sh | sh
 ```
-- the scripts run the dynamic-population scenarios; the repository is left in your `Downloads` folder for further inspection.
+or
+```bash
+# Runtime-switching experiment (shape and positioning swapped at runtime) with default parameters and graphical interface
+curl https://anonymous.4open.science/api/repo/experiments-2026-seams-ac-sdf/file/scripts/runtime-positioning.sh | sh
+```
+- the scripts run the four experiments evaluated in the paper (the three dynamic-population ones and the runtime-switching one);
+  the repository is left in your `Downloads` folder for further inspection.
 
 #### Run through Gradle
 
