@@ -1,3 +1,19 @@
+## [1.11.0](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.10.2...1.11.0) (2026-12-04)
+
+### Features
+
+* add runtime positioning script ([4d99dde](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/4d99dde858babd4c9a942095b1c603df01f29f56))
+
+### Bug Fixes
+
+* add fast script ([d5cdad2](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/d5cdad25668800e610db18806bc04759737fb702))
+* **deps:** java version ([9c1563f](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/9c1563fc86d430ee3c48b78d202a55a5fb7785ea))
+* update readme ([1626b35](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/1626b35b692999ddda995735750095a40007614a))
+
+### General maintenance
+
+* **release:** update gradle.properties .env versions to 1.10.2 [skip ci] ([923bbcd](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/commit/923bbcd3042d3639f099b902e1ea56008ab035cf))
+
 ## [1.10.2](https://github.com/angelacorte/experiments-2026-seams-ac-sdf/compare/1.10.1...1.10.2) (2026-12-04)
 
 ### Bug Fixes
