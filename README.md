@@ -8,6 +8,9 @@ This artifact is associated with the regular paper submitted to the Main Track o
 
 Anonymized for double-blind review.
 
+### In a hurry? 
+[Jump to extremely quick start](#extremely-quick-start----bazfish-users-only) (assuming you have the needed dependencies).
+
 ### Table of Contents
 - [About](#about)
     * [Experiments](#experiments)
