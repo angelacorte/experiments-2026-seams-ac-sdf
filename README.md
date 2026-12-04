@@ -116,13 +116,13 @@ and are handy to inspect the formation of a single shape in the graphical interf
 In order to successfully download and execute the graphical experiments, you will need:
 
 - Internet connection;
-- [Git](https://git-scm.com);
 - Linux, macOS, or Windows;
-- [Java](https://adoptium.net/) 21 (see `.java-version`);
+- [Java](https://adoptium.net/) 21 (see `.java-version`) tested until Java v25;
 - about 20 GB of free disk space for the repository, Gradle dependencies, simulation data, and generated charts
   (plus a few GB for the Docker images, if you use containers);
 - GPU with basic OpenGL support for the Alchemist graphical interface;
-- at least 4GB of RAM for interactive runs, and preferably more for batch executions.
+- at least 4GB of RAM for interactive runs, and preferably more for batch executions;
+- [Git](https://git-scm.com) (optional);
 
 To reproduce the result-processing pipeline natively, you will also need:
 

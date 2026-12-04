@@ -42,7 +42,7 @@ tasks.test {
 }
 
 multiJvm {
-    jvmVersionForCompilation.set(17)
+    jvmVersionForCompilation.set(21)
 }
 
 // Heap size estimation for batches
