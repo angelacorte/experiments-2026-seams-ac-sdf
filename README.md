@@ -667,9 +667,9 @@ The entrypoints used by the current scenarios are:
   Since the three concerns are pluggable parameters, switching them at runtime requires no change to `swarmFormation`.
 
 The control logic is implemented by `latticeVelocity` in the `it.unibo.collektive.coverage` package:
-when a robot is outside the shape ($\phi > 0$) it follows the inward pull $-\nabla\phi$ (estimated by finite differences),
+when a robot is outside the shape $\phi > 0$ it follows the inward pull $-\nabla\phi$ (estimated by finite differences),
 plus the tangential component of its Voronoi vector;
-when it is inside ($\phi \le 0$) it moves towards the centroid of its local Voronoi cell,
+when it is inside $\phi \le 0$ it moves towards the centroid of its local Voronoi cell,
 built only from the neighbor offsets and clipped to the shape.
 `AdaptiveStep` modulates the speed, shrinking the gain when the direction reverses (overshoot)
 and growing it back while it stays consistent.
